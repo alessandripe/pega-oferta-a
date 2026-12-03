@@ -30,11 +30,12 @@ interface Marca {
   shopee_id: string;
   mercadolivre_tag: string;
   aliexpress_id: string;
+  magalu_id: string;
   awin_id: string;
   template_mensagem: string;
 }
 
-const PLACEHOLDERS = new Set(["suatag-20", "sua_tag_ml", "seu_id_shopee", "pegaoferta-20"]);
+const PLACEHOLDERS = new Set(["suatag-20", "sua_tag_ml", "seu_id_shopee", "pegaoferta-20", "magazinesualoja"]);
 
 function isTagReal(v?: string) {
   const s = (v || "").trim();
@@ -118,6 +119,16 @@ export default function MarcasPage() {
       portalUrl: "https://portals.aliexpress.com/",
       exemploLink: "https://s.click.aliexpress.com/e/_Dm9x1A",
     },
+    magalu: {
+      passos: [
+        "Entre no Parceiro Magalu (botão abaixo) e abra a sua loja.",
+        "Copie o endereço da sua loja: magazinevoce.com.br/magazinesualoja. O que vale é o trecho depois da barra (magazinesualoja).",
+        "Ou cole abaixo um link de produto gerado no Parceiro Magalu que a gente acha a sua loja.",
+      ],
+      portalLabel: "Abrir Parceiro Magalu",
+      portalUrl: "https://parceiro.magalu.com/",
+      exemploLink: "https://www.magazinevoce.com.br/magazinesualoja/.../p/237406300/",
+    },
     awin: {
       passos: [
         "Entre no painel Awin (botão abaixo) com sua conta de Publisher.",
@@ -186,6 +197,18 @@ export default function MarcasPage() {
         return;
       }
 
+      const lojaMagalu = /(^|\.)magazinevoce\.com\.br$/i.test(u.hostname)
+        ? (u.pathname.split("/")[1] || "").toLowerCase()
+        : "";
+      if (/^magazine[a-z0-9_-]+$/.test(lojaMagalu)) {
+        setSelecionada({ ...selecionada, magalu_id: lojaMagalu });
+        setMsgExtracao({
+          tipo: "ok",
+          texto: `Loja do Magalu extraída: ${lojaMagalu} — agora clique em Salvar!`,
+        });
+        return;
+      }
+
       const awinId = p.get("awinaffid") || p.get("awinmid");
       if (awinId && /awin/i.test(u.hostname)) {
         setSelecionada({ ...selecionada, awin_id: awinId.trim() });
@@ -209,7 +232,7 @@ export default function MarcasPage() {
       setMsgExtracao({
         tipo: "aviso",
         texto:
-          "Não encontrei um código de afiliado nessa URL. Confira se ela tem matt_tool=, tag=, utm_source=an_ ou awinaffid=.",
+          "Não encontrei um código de afiliado nessa URL. Confira se ela tem matt_tool=, tag=, utm_source=an_, awinaffid= ou é da sua loja magazinevoce.com.br.",
       });
     } catch {
       /* usuario ainda digitando */
@@ -334,8 +357,18 @@ export default function MarcasPage() {
           portal: "https://portals.aliexpress.com/",
         },
         {
+          id: "magalu",
+          nome: "Parceiro Magalu",
+          cor: "#0086FF",
+          logo: "/logos/magalu.png",
+          pillClaro: false,
+          valor: isTagReal(selecionada.magalu_id) ? selecionada.magalu_id : "",
+          onde: "Parceiro Magalu → endereço da sua loja (magazinevoce.com.br/magazinesualoja)",
+          portal: "https://parceiro.magalu.com/",
+        },
+        {
           id: "awin",
-          nome: "Awin (Magalu, KaBuM, Nike)",
+          nome: "Awin (KaBuM, Nike e outras)",
           cor: "#0086FF",
           logo: "/logos/magalu.png",
           pillClaro: false,
@@ -351,7 +384,7 @@ export default function MarcasPage() {
       <PageHeader
         sobrelinha="COMISSOES & IDENTIDADE"
         titulo="Contas de Afiliado."
-        subtitulo="Conecte suas tags da Amazon, Mercado Livre, Shopee, AliExpress e Awin. Enquanto uma loja estiver sem tag, o link vai direto pro produto sem inventar nada."
+        subtitulo="Conecte suas tags da Amazon, Mercado Livre, Shopee, AliExpress, Magalu e Awin. Enquanto uma loja estiver sem tag, o link vai direto pro produto sem inventar nada."
         acoes={
           <>
             <button
@@ -674,6 +707,19 @@ export default function MarcasPage() {
                   value={isTagReal(selecionada.aliexpress_id) ? selecionada.aliexpress_id : ""}
                   onChange={(e) => setSelecionada({ ...selecionada, aliexpress_id: e.target.value })}
                   placeholder="ex: _Dm9x1A"
+                  className="campo font-mono"
+                />
+              </div>
+            )}
+            {(lojaFocada === "todas" || lojaFocada === "magalu") && (
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-tinta-2">
+                  Magalu (sua loja no Parceiro Magalu)
+                </label>
+                <input
+                  value={isTagReal(selecionada.magalu_id) ? selecionada.magalu_id : ""}
+                  onChange={(e) => setSelecionada({ ...selecionada, magalu_id: e.target.value })}
+                  placeholder="ex: magazinesualoja (ou cole o endereço da loja)"
                   className="campo font-mono"
                 />
               </div>

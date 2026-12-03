@@ -1,4 +1,4 @@
-import { erroTagMercadoLivre, normalizarTagMercadoLivre } from "@/lib/afiliado";
+import { erroLojaMagalu, erroTagMercadoLivre, lerLojaMagalu, normalizarTagMercadoLivre } from "@/lib/afiliado";
 import { NextResponse } from "next/server";
 import { getDb, type Marca } from "@/lib/db";
 
@@ -18,6 +18,10 @@ export async function PATCH(
   if (body.mercadolivre_tag !== undefined && erroMl) {
     return NextResponse.json({ erro: erroMl }, { status: 400 });
   }
+  const erroMagalu = erroLojaMagalu(body.magalu_id);
+  if (erroMagalu) {
+    return NextResponse.json({ erro: erroMagalu }, { status: 400 });
+  }
 
   db.prepare(`
     UPDATE marcas SET
@@ -30,6 +34,7 @@ export async function PATCH(
       shopee_id = ?,
       mercadolivre_tag = ?,
       aliexpress_id = ?,
+      magalu_id = ?,
       awin_id = ?,
       template_mensagem = ?
     WHERE id = ?
@@ -43,6 +48,7 @@ export async function PATCH(
     body.shopee_id ?? atual.shopee_id,
     body.mercadolivre_tag !== undefined ? normalizarTagMercadoLivre(body.mercadolivre_tag) : atual.mercadolivre_tag,
     body.aliexpress_id ?? atual.aliexpress_id,
+    body.magalu_id !== undefined ? lerLojaMagalu(body.magalu_id) : atual.magalu_id,
     body.awin_id ?? atual.awin_id,
     body.template_mensagem ?? atual.template_mensagem,
     id

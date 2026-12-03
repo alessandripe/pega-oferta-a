@@ -14,6 +14,7 @@ const NOMES_LOJAS: Record<string, string> = {
   mercadolivre: "Mercado Livre",
   shopee: "Shopee",
   aliexpress: "AliExpress",
+  magalu: "Magalu",
   awin: "Magalu",
   outra: "Oferta Especial",
 };

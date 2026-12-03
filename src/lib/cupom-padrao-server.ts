@@ -20,6 +20,7 @@ const LINKS_BASE_LOJAS: Record<string, string> = {
   shopee: "https://shopee.com.br/m/cupom-de-desconto",
   amazon: "https://www.amazon.com.br/gp/goldbox",
   aliexpress: "https://pt.aliexpress.com/",
+  magalu: "https://www.magazineluiza.com.br/",
   awin: "https://www.magazineluiza.com.br/",
   outra: "",
 };

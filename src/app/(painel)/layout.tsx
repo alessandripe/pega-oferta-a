@@ -93,6 +93,7 @@ export default async function PainelLayout({
         tagValida(marcaPrincipal.shopee_id) ||
         tagValida(marcaPrincipal.mercadolivre_tag) ||
         tagValida(marcaPrincipal.aliexpress_id) ||
+        tagValida(marcaPrincipal.magalu_id) ||
         tagValida(marcaPrincipal.awin_id))
   );
 
