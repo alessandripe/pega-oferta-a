@@ -550,8 +550,11 @@ export function converterLinkAfiliado(
       }
       let caminho = u.pathname;
       if (/(^|\.)magazinevoce\.com\.br$/i.test(u.hostname)) caminho = caminho.replace(/^\/[^/]+/, "");
+      // seller_id diz de qual vendedor e a oferta (Magalu ou parceiro do marketplace): fica.
+      const vendedor = u.searchParams.get("seller_id");
+      const sufixo = vendedor ? `?seller_id=${encodeURIComponent(vendedor)}` : "";
       return {
-        urlAfiliado: `https://www.magazinevoce.com.br/${mgl}${caminho}`,
+        urlAfiliado: `https://www.magazinevoce.com.br/${mgl}${caminho}${sufixo}`,
         loja,
         convertido: true,
       };
