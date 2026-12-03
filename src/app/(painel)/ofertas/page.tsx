@@ -196,6 +196,27 @@ export default function OfertasPage() {
     }
   }
 
+  async function postarNoX(id: string) {
+    setFeedback(null);
+    // Abre a aba ja no clique (senao o navegador bloqueia como pop-up) e so depois manda pro X.
+    const aba = window.open("about:blank", "_blank");
+    try {
+      const res = await fetch(`/api/ofertas/${id}/x`, { method: "POST" });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; url?: string; erro?: string };
+      if (!data.ok || !data.url) {
+        aba?.close();
+        setFeedback(data.erro || "Não foi possível montar o post para o X.");
+        return;
+      }
+      if (aba) aba.location.href = data.url;
+      else window.location.href = data.url;
+      setFeedback("Abrimos o X com o post pronto. É só conferir e clicar em Postar.");
+    } catch {
+      aba?.close();
+      setFeedback("Não foi possível montar o post para o X.");
+    }
+  }
+
   async function excluir(id: string) {
     await fetch(`/api/ofertas/${id}`, { method: "DELETE" });
     await carregar();
@@ -514,15 +535,25 @@ export default function OfertasPage() {
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center gap-2 border-t border-linha pt-3.5">
+                <div className="mt-4 flex items-center gap-1.5 border-t border-linha pt-3.5">
                   <button
                     type="button"
                     onClick={() => disparar(o.id)}
                     disabled={disparandoId === o.id}
-                    className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-[9px] bg-acao px-3 text-xs font-semibold text-acao-texto transition hover:bg-acao-forte disabled:opacity-60"
+                    className="inline-flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[9px] bg-acao px-2 text-xs font-semibold text-acao-texto transition hover:bg-acao-forte disabled:opacity-60"
                   >
                     <Send className="h-3.5 w-3.5" />
                     <span>{disparandoId === o.id ? "Enviando..." : "Disparar"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => postarNoX(o.id)}
+                    aria-label="Postar no X"
+                    title="Postar no X"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-[9px] border border-linha-forte text-[15px] font-bold leading-none text-tinta hover:border-fogo"
+                  >
+                    <span aria-hidden>𝕏</span>
                   </button>
 
                   <button

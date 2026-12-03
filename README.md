@@ -220,7 +220,7 @@ Motor de grupo de ofertas completo, aberto e grátis. Você baixa, roda no seu c
 - **Espelho** — lê ofertas de grupos do WhatsApp em que você está e leva o produto para a sua esteira com a sua tag. Use só com grupos que permitem isso.
 - **Ofertas** — cada oferta chega com foto, preço, desconto e cupom. Repetida não entra (3 camadas: código do produto, URL e título).
 - **Troca de link** — Amazon, Mercado Livre, Shopee, AliExpress, Magalu e Awin. Cola qualquer link e ele sai com a sua comissão. Nos grupos só vão ofertas de Amazon, Mercado Livre, Shopee, AliExpress e Magalu (link de loja oficial com a sua tag).
-- **Disparo** — WhatsApp por QR code (Baileys, vários números), Telegram e vitrine pública. Editor da mensagem com 13 variáveis e prévia no estilo balão do WhatsApp.
+- **Disparo** — WhatsApp por QR code (Baileys, vários números), Telegram e vitrine pública. No **X (Twitter)**, o botão 𝕏 de cada oferta abre o X com o post pronto (até 280 caracteres, com a sua tag): é só clicar em Postar. Sem API e sem custo. Editor da mensagem com 13 variáveis e prévia no estilo balão do WhatsApp.
 - **Radar de Cupons** — guarda os cupons que aparecem nas ofertas e avisa quando expiram.
 - **Monitor de Preço** — cola um link e o preço que quer pagar. Bateu, a oferta entra pronta.
 - **Pedidos VIP** — quem pede um produto no seu privado ("quero air fryer até 300") é avisado quando a oferta aparece.
