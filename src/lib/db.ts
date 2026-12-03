@@ -15,6 +15,8 @@ export interface Marca {
   shopee_id: string;
   mercadolivre_tag: string;
   aliexpress_id: string;
+  /** Loja do Parceiro Magalu (trecho depois de magazinevoce.com.br/). */
+  magalu_id: string;
   awin_id: string;
   template_mensagem: string;
   ativa: number;
@@ -218,6 +220,12 @@ export function getDb(): DatabaseSync {
       valor TEXT NOT NULL
     );
   `);
+
+  try {
+    db.exec("ALTER TABLE marcas ADD COLUMN magalu_id TEXT NOT NULL DEFAULT ''");
+  } catch {
+    /* coluna ja existe */
+  }
 
   seedInitialData(db);
   limparDemosEDuplicadas(db);

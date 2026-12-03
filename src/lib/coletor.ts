@@ -66,8 +66,8 @@ function mapearLojaPorDominio(dominio?: string | null, nome?: string | null): Lo
     return "mercadolivre";
   if (s.includes("shopee")) return "shopee";
   if (s.includes("aliexpress")) return "aliexpress";
-  if (s.includes("magalu") || s.includes("magazineluiza") || s.includes("kabum") || s.includes("nike") || s.includes("netshoes"))
-    return "awin";
+  if (s.includes("magalu") || s.includes("magazineluiza") || s.includes("magazinevoce")) return "magalu";
+  if (s.includes("kabum") || s.includes("nike") || s.includes("netshoes")) return "awin";
   return "outra";
 }
 
@@ -265,7 +265,7 @@ export async function linkDaLojaComTag(destino: string, marca: Marca): Promise<L
   const host = hostDe(final);
   if (!host || /(^|\.)promobit\.com\.br$/.test(host) || /(^|\.)pechinchou\.com\.br$/.test(host)) return null;
 
-  // So loja oficial (Amazon, Mercado Livre, Shopee, AliExpress). Site qualquer nao entra.
+  // So loja oficial (Amazon, Mercado Livre, Shopee, AliExpress, Magalu). Site qualquer nao entra.
   const loja = detectarLoja(final);
   if (!ehLojaOficial(loja)) return null;
   // Link curto da Shopee que nao abriu ate o produto: e o link do agregador (comissao dele). Descarta.
@@ -810,7 +810,7 @@ export async function coletarFonteRss(fonte: Fonte): Promise<ResultadoColeta> {
       const liberarRss = reservarDedup(hashDedup, titulo);
 
       const conv = await finalizarLinkAfiliado(converterLinkAfiliado(urlExpandida, marca), urlExpandida);
-      // So link oficial de loja (Amazon, Mercado Livre, Shopee, AliExpress)
+      // So link oficial de loja (Amazon, Mercado Livre, Shopee, AliExpress, Magalu)
       if (!ehLojaOficial(conv.loja)) {
         res.filtradas++;
         if (typeof liberarRss === "function") liberarRss();

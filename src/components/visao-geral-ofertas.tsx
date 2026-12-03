@@ -24,6 +24,7 @@ const LOGOS_LOJA: Record<string, string> = {
   amazon: "/logos/amazon.svg",
   shopee: "/logos/shopee.svg",
   aliexpress: "/logos/aliexpress.svg",
+  magalu: "/logos/magalu.png",
   awin: "/logos/magalu.png",
 };
 

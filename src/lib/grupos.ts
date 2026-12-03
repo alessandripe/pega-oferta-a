@@ -375,6 +375,7 @@ const NOME_LOJA: Record<string, string> = {
   mercadolivre: "Mercado Livre",
   shopee: "Shopee",
   aliexpress: "AliExpress",
+  magalu: "Magalu",
 };
 
 /** null = serve para o grupo. Texto = motivo do descarte. */

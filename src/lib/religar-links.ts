@@ -10,7 +10,7 @@ const jaTentadas = new Set<string>();
 /** Tentativa vale por oferta + tags salvas: trocou/salvou a tag, tenta de novo. */
 function chave(ofertaId: string, marcaId: string): string {
   const m = getDbGrupos()
-    .prepare("SELECT amazon_tag, mercadolivre_tag, shopee_id, aliexpress_id FROM marcas WHERE id = ?")
+    .prepare("SELECT amazon_tag, mercadolivre_tag, shopee_id, aliexpress_id, magalu_id FROM marcas WHERE id = ?")
     .get(marcaId) as Record<string, string> | undefined;
   return `${ofertaId}|${m ? Object.values(m).join("|") : ""}`;
 }

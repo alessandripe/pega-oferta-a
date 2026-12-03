@@ -219,7 +219,7 @@ Motor de grupo de ofertas completo, aberto e grátis. Você baixa, roda no seu c
 - **Esteira** — Chegaram → Na fila → Enviadas, por grupo, com o motivo de cada oferta que não combinou.
 - **Espelho** — lê ofertas de grupos do WhatsApp em que você está e leva o produto para a sua esteira com a sua tag. Use só com grupos que permitem isso.
 - **Ofertas** — cada oferta chega com foto, preço, desconto e cupom. Repetida não entra (3 camadas: código do produto, URL e título).
-- **Troca de link** — Amazon, Mercado Livre, Shopee, AliExpress e Awin. Cola qualquer link e ele sai com a sua comissão. Nos grupos só vão ofertas de Amazon, Mercado Livre, Shopee e AliExpress (link de loja oficial com a sua tag).
+- **Troca de link** — Amazon, Mercado Livre, Shopee, AliExpress, Magalu e Awin. Cola qualquer link e ele sai com a sua comissão. Nos grupos só vão ofertas de Amazon, Mercado Livre, Shopee, AliExpress e Magalu (link de loja oficial com a sua tag).
 - **Disparo** — WhatsApp por QR code (Baileys, vários números), Telegram e vitrine pública. Editor da mensagem com 13 variáveis e prévia no estilo balão do WhatsApp.
 - **Radar de Cupons** — guarda os cupons que aparecem nas ofertas e avisa quando expiram.
 - **Monitor de Preço** — cola um link e o preço que quer pagar. Bateu, a oferta entra pronta.
@@ -269,6 +269,7 @@ fonte / grupo espelhado  →  limpa o texto  →  troca o link pela sua tag  →
 | Mercado Livre | `matt_word:matt_tool` (ou o link longo do Gerador de Links) | `?matt_word=seuusuario&matt_tool=12345678` |
 | Shopee | AppID + Secret da Open API (recomendado) ou o Affiliate ID | link curto oficial `s.shopee.com.br/...` (sem API: `utm_source=an_<ID>`) |
 | AliExpress | sua `aff_short_key` do Portals | deep link oficial `s.click.aliexpress.com/deep_link.htm` |
+| Magalu | sua loja do Parceiro Magalu (`magazinesualoja`, o trecho depois de `magazinevoce.com.br/`) | `magazinevoce.com.br/magazinesualoja/produto/p/CODIGO/...` |
 | Awin | seu Publisher ID | troca o `awinaffid` mantendo a loja (`awinmid`). Serve na troca de link; ofertas Awin não vão para os grupos |
 
 Cole em **Contas de Afiliado**. Não sabe qual é a sua? Gere um link no portal da loja e cole no **extrator**: ele acha a tag sozinho.

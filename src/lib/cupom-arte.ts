@@ -86,6 +86,17 @@ export const ESTILOS_LOJA: Record<string, EstiloLoja> = {
     logoUrl: "/logos/aliexpress.svg",
     precisaPillClaroNoOficial: true,
   },
+  magalu: {
+    nome: "Magalu",
+    bg: "#0086FF",
+    fg: "#FFFFFF",
+    acento: "#0086FF",
+    badgeBg: "#0086FF",
+    badgeFg: "#FFFFFF",
+    sigla: "MG",
+    logoUrl: "/logos/magalu.png",
+    precisaPillClaroNoOficial: false,
+  },
   awin: {
     nome: "Magalu",
     bg: "#0086FF",

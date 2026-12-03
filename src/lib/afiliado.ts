@@ -7,6 +7,7 @@ export type LojaDetectada =
   | "mercadolivre"
   | "shopee"
   | "aliexpress"
+  | "magalu"
   | "awin"
   | "outra";
 
@@ -15,12 +16,13 @@ export const NOMES_LOJAS: Record<LojaDetectada, string> = {
   mercadolivre: "Mercado Livre",
   shopee: "Shopee",
   aliexpress: "AliExpress",
+  magalu: "Magalu",
   awin: "Awin",
   outra: "Loja",
 };
 
 /** Lojas com link oficial de afiliado. So esses links vao para os grupos. */
-export const LOJAS_OFICIAIS = ["amazon", "mercadolivre", "shopee", "aliexpress"] as const;
+export const LOJAS_OFICIAIS = ["amazon", "mercadolivre", "shopee", "aliexpress", "magalu"] as const;
 export type LojaOficial = (typeof LOJAS_OFICIAIS)[number];
 
 export function ehLojaOficial(loja: string): loja is LojaOficial {
@@ -59,7 +61,14 @@ const DOMINIOS_LOJA: Record<LojaOficial, readonly string[]> = {
     "shopee.com.my", "shopee.ph", "shopee.sg", "shopee.co.th", "shopee.tw", "shopee.vn",
   ],
   aliexpress: ["aliexpress.com", "aliexpress.us", "aliexpress.ru"],
+  // magazinevoce.com.br e a loja do Parceiro Magalu (antigo Magazine Voce): o link com a SUA loja.
+  magalu: ["magazineluiza.com.br", "magazinevoce.com.br", "magalu.com", "magalu.com.br"],
 };
+
+/** Links de divulgacao do Parceiro Magalu: redirecionam, nao sao a pagina do produto. */
+function hostDivulgadorMagalu(host: string): boolean {
+  return /^divulgador\.magalu\.com(\.br)?$/.test(host);
+}
 
 /** Site da loja de verdade (onde fica a pagina do produto): o dominio oficial ou um subdominio dele. */
 function hostDeLoja(host: string): LojaOficial | null {
@@ -84,6 +93,7 @@ export function detectarLoja(urlStr: string): LojaDetectada {
   if (/(^|\.)(meli\.la|mercadoli[vb]re\.[a-z.]+)$/.test(host)) return "mercadolivre";
   if (/(^|\.)(shope\.ee|shp\.ee|shopee\.[a-z.]+)$/.test(host)) return "shopee";
   if (/(^|\.)aliexpress\.[a-z.]+$/.test(host)) return "aliexpress";
+  if (/(^|\.)(magalu|magazineluiza|magazinevoce)\.[a-z.]+$/.test(host)) return "magalu";
   if (/(^|\.)(awin1\.com|tidd\.ly)$/.test(host)) return "awin";
   return "outra";
 }
@@ -99,6 +109,7 @@ export function linkDeLojaOficial(url: string | null | undefined): boolean {
   if (!host) return false;
   if (/^s\.shopee\.com\.br$/.test(host)) return true;
   if (/^s\.click\.aliexpress\.com$/.test(host)) return /\/deep_link\.htm/i.test(u);
+  if (hostDivulgadorMagalu(host)) return false;
   if (!hostDeLoja(host)) return false;
   if (/mercadoli[vb]re\.com(\.[a-z]{2})?\/(sec|social)\//i.test(u)) return false;
   return true;
@@ -118,6 +129,7 @@ export function ehPaginaDeProduto(url: string): boolean {
   if (loja === "amazon") return /\/(dp|gp\/product|gp\/aw\/d)\/[A-Z0-9]{10}/i.test(url);
   if (loja === "mercadolivre") return /\/p\/MLB\d+|MLB-?\d{7,}/i.test(url) && !ehVitrineML(url);
   if (loja === "shopee") return /-i\.\d+\.\d+|\/product\/\d+\/\d+/.test(url);
+  if (loja === "magalu") return Boolean(idProdutoMagalu(url));
   return /\/item\/\d+\.html/.test(url);
 }
 
@@ -129,6 +141,7 @@ export function chegouNaLoja(url: string): boolean {
   const host = hostDoLink(url);
   if (!hostDeLoja(host)) return false;
   if (/^(s\.shopee\.|shope\.ee|shp\.ee|s\.click\.aliexpress\.)/.test(host)) return false;
+  if (hostDivulgadorMagalu(host)) return false;
   if (/mercadoli[vb]re\.com(\.[a-z]{2})?\/(sec|social)\//i.test(url)) return false;
   let caminho = "";
   try {
@@ -199,6 +212,7 @@ function produtoUnicoNoHtml(html: string): string | null {
     [/https?:\/\/produto\.mercadolivre\.com\.br\/(MLB-\d+)[^"'\s<>?#]*/gi, (m) => [`ml:${m[1]}`, m[0]]],
     [/https?:\/\/(?:www\.)?shopee\.com\.br\/[^"'\s<>?#]*-i\.(\d+)\.(\d+)/gi, (m) => [`shp:${m[2]}`, m[0]]],
     [/https?:\/\/(?:[a-z]{2,3}\.)?aliexpress\.com\/item\/(\d+)\.html/gi, (m) => [`ali:${m[1]}`, m[0]]],
+    [/https?:\/\/(?:www\.)?magazineluiza\.com\.br\/[^"'\s<>?#]*\/p\/([a-z0-9]{6,})\/[^"'\s<>?#]*/gi, (m) => [`mgl:${m[1].toLowerCase()}`, m[0]]],
   ];
   for (const [re, f] of padroes) {
     for (const m of texto.matchAll(re)) {
@@ -295,6 +309,12 @@ export function extrairHashDedup(urlStr: string, tituloFallback = ""): string {
     if (m) return `aliexpress:${m[1]}`;
   }
 
+  // Magalu: codigo do produto (/p/<codigo>/), igual em magazineluiza e magazinevoce
+  if (loja === "magalu") {
+    const id = idProdutoMagalu(urlStr);
+    if (id) return `magalu:${id}`;
+  }
+
   // Fallback por URL limpa (sem query) ou titulo normalizado
   try {
     const u = new URL(urlStr);
@@ -320,6 +340,7 @@ const TAGS_PLACEHOLDER = new Set([
   "seu_id_shopee",
   "seu_id_aliexpress",
   "seu_id_awin",
+  "magazinesualoja",
   "pegaoferta-20",
 ]);
 
@@ -389,12 +410,41 @@ export function normalizarTagMercadoLivre(valor?: string | null): string {
   return t.word || t.tool;
 }
 
+/** Codigo do produto do Magalu: o trecho depois de /p/ (ex.: .../p/237406300/ed/ref2/ -> 237406300). */
+export function idProdutoMagalu(url: string): string {
+  if (detectarLoja(url) !== "magalu") return "";
+  const m = (url || "").match(/\/p\/([a-z0-9]{6,})(?:[/?#]|$)/i);
+  return m ? m[1].toLowerCase() : "";
+}
+
+/**
+ * Loja do Parceiro Magalu: o trecho que vem depois de magazinevoce.com.br/ no endereco da sua
+ * loja (ex.: "magazinesualoja"). Aceita o endereco inteiro, o trecho ou so o nome ("sualoja").
+ */
+export function lerLojaMagalu(valor?: string | null): string {
+  let v = tagValida(valor).toLowerCase();
+  const m = v.match(/magazinevoce\.com\.br\/([^/?#\s]+)/);
+  if (m) v = m[1];
+  v = v.replace(/^@/, "").trim();
+  if (!/^[a-z0-9_-]{2,60}$/.test(v)) return "";
+  return v.startsWith("magazine") ? v : `magazine${v}`;
+}
+
+/** Mensagem pro usuario quando o que ele colou nao serve como loja do Magalu (null = ok). */
+export function erroLojaMagalu(valor?: string | null): string | null {
+  const bruto = (valor || "").trim();
+  if (!bruto || !tagValida(bruto)) return null;
+  if (lerLojaMagalu(bruto)) return null;
+  return "Loja do Magalu inválida. Cole o endereço da sua loja no Parceiro Magalu (magazinevoce.com.br/magazinesualoja) ou só o trecho depois da barra.";
+}
+
 export function converterLinkAfiliado(
   urlExpandida: string,
   marca: Pick<
     Marca,
     "amazon_tag" | "shopee_id" | "mercadolivre_tag" | "aliexpress_id" | "awin_id"
-  >
+  > &
+    Partial<Pick<Marca, "magalu_id">>
 ): { urlAfiliado: string; loja: LojaDetectada; convertido: boolean } {
   const loja = detectarLoja(urlExpandida);
 
@@ -448,6 +498,7 @@ export function converterLinkAfiliado(
     const shp = tagValida(marca.shopee_id);
     const ali = tagValida(marca.aliexpress_id);
     const awin = tagValida(marca.awin_id);
+    const mgl = lerLojaMagalu(marca.magalu_id);
 
     if (loja === "amazon" && amz) {
       const m = urlExpandida.match(/(?:\/dp\/|\/gp\/product\/)([A-Z0-9]{10})/i);
@@ -482,6 +533,28 @@ export function converterLinkAfiliado(
         urlAfiliado: `https://s.click.aliexpress.com/deep_link.htm?aff_short_key=${encodeURIComponent(
           ali
         )}&dl_target_url=${encodeURIComponent(alvo)}`,
+        loja,
+        convertido: true,
+      };
+    }
+
+    // Parceiro Magalu: a venda e creditada pela loja no caminho do link
+    // (magazinevoce.com.br/<sua loja>/<produto>/p/<codigo>/...). Troca a loja de outro afiliado
+    // pela sua e tira os parametros de rastreio dele.
+    if (loja === "magalu" && mgl) {
+      if (!idProdutoMagalu(urlExpandida)) {
+        // Pagina inicial do Magalu (ex.: botao de cupom) vira a pagina inicial da sua loja
+        if (u.pathname === "/" || u.pathname === "")
+          return { urlAfiliado: `https://www.magazinevoce.com.br/${mgl}/`, loja, convertido: true };
+        return { urlAfiliado: u.toString(), loja, convertido: false };
+      }
+      let caminho = u.pathname;
+      if (/(^|\.)magazinevoce\.com\.br$/i.test(u.hostname)) caminho = caminho.replace(/^\/[^/]+/, "");
+      // seller_id diz de qual vendedor e a oferta (Magalu ou parceiro do marketplace): fica.
+      const vendedor = u.searchParams.get("seller_id");
+      const sufixo = vendedor ? `?seller_id=${encodeURIComponent(vendedor)}` : "";
+      return {
+        urlAfiliado: `https://www.magazinevoce.com.br/${mgl}${caminho}${sufixo}`,
         loja,
         convertido: true,
       };
@@ -527,7 +600,11 @@ export function linkCurtoShopee(url: string): boolean {
  */
 export function linkComTagDoUsuario(
   url: string | null | undefined,
-  marca: Pick<Marca, "amazon_tag" | "shopee_id" | "mercadolivre_tag" | "aliexpress_id"> | null | undefined,
+  marca:
+    | (Pick<Marca, "amazon_tag" | "shopee_id" | "mercadolivre_tag" | "aliexpress_id"> &
+        Partial<Pick<Marca, "magalu_id">>)
+    | null
+    | undefined,
   opcoes: { shopeeApiAtiva: boolean; urlOriginal?: string | null }
 ): boolean {
   if (!url || !marca) return false;
@@ -567,6 +644,15 @@ export function linkComTagDoUsuario(
       Boolean(id) &&
       u.hostname === "s.click.aliexpress.com" &&
       u.searchParams.get("aff_short_key") === id
+    );
+  }
+  if (loja === "magalu") {
+    const mgl = lerLojaMagalu(marca.magalu_id);
+    return (
+      Boolean(mgl) &&
+      /^(www\.)?magazinevoce\.com\.br$/i.test(u.hostname) &&
+      u.pathname.split("/")[1]?.toLowerCase() === mgl &&
+      Boolean(idProdutoMagalu(url))
     );
   }
   return false;

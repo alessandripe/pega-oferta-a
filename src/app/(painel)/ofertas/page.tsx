@@ -55,6 +55,7 @@ const LOJAS: Record<string, string> = {
   mercadolivre: "Mercado Livre",
   shopee: "Shopee",
   aliexpress: "AliExpress",
+  magalu: "Magalu",
   awin: "Awin",
   outra: "Loja",
 };
@@ -376,6 +377,7 @@ export default function OfertasPage() {
             <option value="mercadolivre">Mercado Livre</option>
             <option value="shopee">Shopee</option>
             <option value="aliexpress">AliExpress</option>
+            <option value="magalu">Magalu</option>
             <option value="awin">Awin</option>
           </select>
 
@@ -603,7 +605,7 @@ export default function OfertasPage() {
               rows={5}
               value={textoCola}
               onChange={(e) => setTextoCola(e.target.value)}
-              placeholder="Cole aqui qualquer mensagem de grupo ou link da Amazon, Mercado Livre, Shopee ou AliExpress..."
+              placeholder="Cole aqui qualquer mensagem de grupo ou link da Amazon, Mercado Livre, Shopee, AliExpress ou Magalu..."
               className="campo resize-none"
             />
           </div>

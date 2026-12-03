@@ -38,7 +38,7 @@ export function motivoBloqueioLink(oferta: Oferta, marca: Marca | undefined): st
 }
 
 const MSG_LINK_AGREGADOR =
-  "Essa oferta nao tem link oficial de loja (Amazon, Mercado Livre, Shopee ou AliExpress). Ela foi bloqueada para nao postar link sem a sua comissao.";
+  "Essa oferta nao tem link oficial de loja (Amazon, Mercado Livre, Shopee, AliExpress ou Magalu). Ela foi bloqueada para nao postar link sem a sua comissao.";
 
 /** Texto padrao de quando o modo teste segura um envio. */
 export const MSG_MODO_TESTE = "Modo teste ativo: nada foi enviado de verdade (registrado como simulado).";

@@ -335,7 +335,7 @@ export default function PassoOnboardingPage() {
                 Fontes de ofertas (opcional)
               </h1>
               <p className="mt-1.5 text-sm text-tinta-2">
-                O pega-oferta pode ler ofertas públicas de agregadores (sites de terceiros), separadas por nicho. Elas vêm desligadas: só funcionam se você ligar. Só entra oferta com link oficial da loja (Amazon, Mercado Livre, Shopee, AliExpress) e a sua tag.
+                O pega-oferta pode ler ofertas públicas de agregadores (sites de terceiros), separadas por nicho. Elas vêm desligadas: só funcionam se você ligar. Só entra oferta com link oficial da loja (Amazon, Mercado Livre, Shopee, AliExpress, Magalu) e a sua tag.
               </p>
 
               {!pacoteAtivo && (
