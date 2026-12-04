@@ -18,3 +18,11 @@ servicos/whatsapp/.espelho.json
 
 servicos/whatsapp/.instancias.json
 servicos/whatsapp/.sessao-*/
+
+# App Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore

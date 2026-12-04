@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cumpadi da Promo</string>
+    <string name="trocar_endereco">Trocar endereço</string>
+    <string name="trocar_endereco_longo">Trocar endereço do painel</string>
+</resources>

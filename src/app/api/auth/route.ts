@@ -144,6 +144,9 @@ export async function POST(req: Request) {
     if (!u) {
       return NextResponse.json({ erro: "Faça login para resetar a conta." }, { status: 401 });
     }
+    if (u.papel !== "dono") {
+      return NextResponse.json({ erro: "Só a conta dona pode resetar o painel." }, { status: 403 });
+    }
     if (!conferirSenhaUsuario(u.id, body.senha_atual || "")) {
       return NextResponse.json({ erro: "Senha atual incorreta." }, { status: 400 });
     }

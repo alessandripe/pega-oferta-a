@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/ui/page-header";
+import { PessoasAcesso } from "@/components/pessoas-acesso";
+import { InstalarApp } from "@/components/instalar-app";
 import {
   AlertTriangle,
   Check,
@@ -19,6 +21,7 @@ interface Usuario {
   nome: string;
   operacao: string;
   email: string;
+  papel?: "dono" | "membro";
   criado_em: string;
 }
 
@@ -304,7 +307,9 @@ export default function ContaPage() {
                   onChange={(e) => setOperacao(e.target.value)}
                   placeholder="Ex.: Achados do Dia"
                   required
-                  className="w-full rounded-[12px] border border-linha bg-fundo px-3.5 py-2.5 text-sm text-tinta outline-none focus:border-tinta"
+                  disabled={usuario?.papel === "membro"}
+                  title={usuario?.papel === "membro" ? "Só a conta dona muda o nome da operação." : undefined}
+                  className="disabled:opacity-60 w-full rounded-[12px] border border-linha bg-fundo px-3.5 py-2.5 text-sm text-tinta outline-none focus:border-tinta"
                 />
               </label>
 
@@ -428,7 +433,15 @@ export default function ContaPage() {
         </div>
       )}
 
-      {/* Resetar / Começar de novo */}
+      {usuario && (
+        <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
+          <PessoasAcesso />
+          <InstalarApp />
+        </div>
+      )}
+
+      {/* Resetar / Começar de novo (só a conta dona) */}
+      {usuario?.papel !== "membro" && (
       <section className="rounded-[18px] border border-linha bg-superficie p-6 shadow-[var(--sombra-card)]">
         <div className="mb-4 flex items-center gap-2.5">
           <span className="grid h-9 w-9 place-items-center rounded-[10px] bg-vermelho/10 text-vermelho">
@@ -519,6 +532,7 @@ export default function ContaPage() {
           </div>
         </div>
       </section>
+      )}
     </div>
   );
 }

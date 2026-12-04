@@ -327,6 +327,10 @@ Cole em **Contas de Afiliado**. Não sabe qual é a sua? Gere um link no portal 
 | `POST` | `/api/v1/disparar` | dispara uma oferta nos grupos escolhidos |
 | `GET` / `POST` | `/api/v1/cupons` | lista ou cadastra cupons no Radar |
 
+## App no celular e mais pessoas
+
+O painel pode ser instalado no Android como app (Chrome > Instalar app) e aceita várias pessoas com login próprio (Conta > Pessoas com acesso). Passo a passo em [docs/celular.md](docs/celular.md).
+
 ## Subir em produção
 
 ### VPS (Ubuntu/Debian)
