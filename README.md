@@ -10,6 +10,29 @@
 <p align="center">Grupo de ofertas no piloto automático: garimpa, troca o link pela sua tag e dispara no WhatsApp.</p>
 
 
+## 📸 Foto do produto, WhatsApp sempre conectado e preço com frete (v1.4.1)
+
+- 📸 **Oferta de canal do Telegram e de grupo do WhatsApp sai com a foto do produto**, não mais com a arte ou o logo do grupo. A foto vem da página do produto na loja:
+  - **Amazon** e **AliExpress**: direto da página do produto.
+  - **Mercado Livre**: o ML barra robô, então o pega abre a página no Chrome com o seu login. Faça login uma vez em **Contas de Afiliado → Mercado Livre → "Entrar no Mercado Livre (foto dos produtos)"** e feche a janela.
+  - **Shopee**: pela API de afiliados (AppID e Secret em Contas de Afiliado).
+  - Se não der para pegar a foto da loja, a oferta sai sem foto, nunca com a imagem do grupo.
+- 📱 **WhatsApp conectado de vez**:
+  - Erro desconhecido do servidor do WhatsApp não apaga mais a sessão (era o "pediu QR de novo depois de horas").
+  - "Saiu pelo celular" é conferido duas vezes antes de apagar.
+  - Um vigia a cada minuto destrava reconexão presa.
+  - No Mac, o `npm run tudo` não deixa o computador dormir enquanto roda (a tela ainda apaga; `PEGA_DEIXAR_DORMIR=1` desliga).
+  - Cada queda fica registrada em `dados/whatsapp-quedas.log`.
+- 💰 **Preço com frete**:
+  - "Fone com frete Full/Prime/rápido por R$ 99,90" saía sem preço. Agora sai R$ 99,90.
+  - "Fone R$ 99,90 + frete para o Rio de Janeiro R$ 15,00" e "frete para SP: a partir de R$ 15,00" saíam com R$ 15,00. Agora sai R$ 99,90.
+  - Testado com milhares de jeitos de escrever o frete: `npm test`.
+
+A ideia da foto do produto veio do Vittor ([Ofertaço](https://x.com/ofertacodagaler)), e os casos de preço com frete, do [@robsonrogerio](https://x.com/robsonrogerio). Valeu, Ofertaço e Robson! 🔥
+
+Para atualizar: `git pull`, `npm install` e reinicie o `npm run tudo`.
+
+
 ## 📈 Outras Redes, Rastreamento e WhatsApp que não cai (v1.4.0)
 
 - 🌐 **Outras Redes** (menu novo): posta no Instagram (story com arte), X, Threads, Bluesky, Facebook e LinkedIn pela API oficial do Buffer. Dá para somar várias contas grátis do Buffer, escolher o modelo da arte e ver o texto de cada rede antes.
