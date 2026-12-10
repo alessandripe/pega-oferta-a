@@ -16,6 +16,8 @@ export const config = {
 const ROTAS_PUBLICAS: Array<{ metodos: string[]; rota: RegExp }> = [
   { metodos: ["GET", "POST"], rota: /^\/api\/auth\/?$/ },
   { metodos: ["POST"], rota: /^\/api\/cupons\/[^/]+\/reportar\/?$/ },
+  // Descricao da API (OpenAPI) para cadastrar as ferramentas no agente: nao tem dado nenhum
+  { metodos: ["GET"], rota: /^\/api\/v1\/openapi\.json$/ },
 ];
 
 const METODOS_SEGUROS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -64,7 +66,7 @@ export function middleware(req: NextRequest) {
 
   // 3. /api/v1 com token de API (extensao, n8n, IA). Token nao e enviado sozinho pelo navegador,
   //    entao nao precisa da checagem de origem.
-  if (pathname.startsWith("/api/v1/") && validarTokenApi(tokenDoPedido(req.headers))) {
+  if (pathname.startsWith("/api/v1/") && validarTokenApi(tokenDoPedido(req.headers, req.nextUrl))) {
     return NextResponse.next();
   }
 

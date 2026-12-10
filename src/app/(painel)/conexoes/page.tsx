@@ -206,6 +206,24 @@ export default function ConexoesPage() {
     await carregar();
   }
 
+  /** Endereco do painel: o publico do .env (NEXT_PUBLIC_APP_URL) ou o que esta aberto no navegador. */
+  function origemPainel(): string {
+    const env = (process.env.NEXT_PUBLIC_APP_URL || "").trim().replace(/\/+$/, "");
+    return env || (typeof window !== "undefined" ? window.location.origin : "http://localhost:3000");
+  }
+
+  function enderecoMcp(token: string): string {
+    return `${origemPainel()}/api/v1/mcp?chave=${encodeURIComponent(token)}`;
+  }
+
+  function enderecoLocal(): boolean {
+    try {
+      return ["localhost", "127.0.0.1", "::1", "[::1]"].includes(new URL(origemPainel()).hostname);
+    } catch {
+      return false;
+    }
+  }
+
   function copiarTexto(texto: string) {
     navigator.clipboard.writeText(texto).catch(() => {});
     setCopiado(true);
@@ -502,6 +520,31 @@ export default function ConexoesPage() {
             <p className="mt-2 break-all rounded-[8px] bg-white/85 px-3 py-2 font-mono text-xs text-[#181614]">
               {tokenRecemCriado}
             </p>
+
+            {/* Endereco do conector MCP, pronto para colar no OpenBot (Apps > Adicionar personalizado) */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold text-ok">Endereço para colar no OpenBot (conector MCP):</span>
+              <button
+                type="button"
+                onClick={() => copiarTexto(enderecoMcp(tokenRecemCriado))}
+                className="inline-flex items-center gap-1.5 rounded-[8px] bg-ok px-3 py-1 text-xs font-semibold text-white"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                <span>Copiar endereço</span>
+              </button>
+            </div>
+            <p className="mt-2 break-all rounded-[8px] bg-white/85 px-3 py-2 font-mono text-xs text-[#181614]">
+              {enderecoMcp(tokenRecemCriado)}
+            </p>
+            {enderecoLocal() && (
+              <p className="mt-2 text-[11px] leading-relaxed text-tinta-2">
+                Esse endereço só funciona neste computador. Se o OpenBot roda em outro lugar (VPS, celular),
+                troque o começo pelo endereço público do painel (Cloudflare Tunnel, Tailscale ou VPS).
+              </p>
+            )}
+            <p className="mt-1 text-[11px] leading-relaxed text-tinta-2">
+              Passo a passo em <strong>docs/openbot.md</strong>. O endereço contém a chave: não compartilhe.
+            </p>
           </div>
         )}
 
@@ -556,6 +599,24 @@ export default function ConexoesPage() {
               </div>
               <div className="rounded-[8px] border border-linha bg-superficie p-2.5 font-mono text-[11px]">
                 <strong className="text-ok">GET/POST</strong> /api/v1/cupons · Listar ou salvar cupom
+              </div>
+              <div className="rounded-[8px] border border-linha bg-superficie p-2.5 font-mono text-[11px]">
+                <strong className="text-ok">GET</strong> /api/v1/ofertas?ordem=melhores · Melhores ofertas
+              </div>
+              <div className="rounded-[8px] border border-linha bg-superficie p-2.5 font-mono text-[11px]">
+                <strong className="text-fogo">POST</strong> /api/v1/postar-link · Postar a partir de um link
+              </div>
+              <div className="rounded-[8px] border border-linha bg-superficie p-2.5 font-mono text-[11px]">
+                <strong className="text-fogo">POST</strong> /api/v1/ofertas/ID/x · Post pronto para o X
+              </div>
+              <div className="rounded-[8px] border border-linha bg-superficie p-2.5 font-mono text-[11px]">
+                <strong className="text-fogo">PATCH</strong> /api/v1/ofertas/ID · Aprovar ou descartar
+              </div>
+              <div className="rounded-[8px] border border-linha bg-superficie p-2.5 font-mono text-[11px]">
+                <strong className="text-fogo">POST</strong> /api/v1/mcp · Conector MCP (OpenBot, Claude)
+              </div>
+              <div className="rounded-[8px] border border-linha bg-superficie p-2.5 font-mono text-[11px]">
+                <strong className="text-ok">GET</strong> /api/v1/openapi.json · Descrição OpenAPI
               </div>
             </div>
             <pre className="overflow-x-auto rounded-[10px] bg-rebaixo p-3.5 font-mono text-[11px] leading-relaxed text-tinta">

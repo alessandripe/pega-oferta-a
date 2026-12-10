@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { gerarId, getDb } from "./db";
 import { COOKIE_NOME, usuarioPorCookie } from "./auth";
+import { chaveDaUrlMcp } from "./chave-url";
 import { ehChamadaInterna, iguaisSemVazarTempo } from "./segredo-interno";
 
 export interface ApiTokenRow {
@@ -92,12 +93,15 @@ export function lerCookie(headers: Headers, nome: string): string | null {
   return null;
 }
 
-/** Token enviado em Authorization: Bearer ... ou x-api-key. */
-export function tokenDoPedido(headers: Headers): string {
+/**
+ * Token enviado em Authorization: Bearer ... ou x-api-key.
+ * So no conector MCP vale tambem ?chave=... no endereco (ver chave-url.ts).
+ */
+export function tokenDoPedido(headers: Headers, url?: string | URL): string {
   const auth = (headers.get("authorization") || "").trim();
   const xKey = (headers.get("x-api-key") || "").trim();
   const bearer = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
-  return bearer || xKey;
+  return bearer || xKey || chaveDaUrlMcp(url);
 }
 
 /** O token de API (ou a PEGA_OFERTA_API_KEY) e valido? Retorna o nome de quem usou, ou null. */
@@ -122,10 +126,12 @@ export function validarTokenApi(candidato: string): string | null {
 export function autenticarApiV1(req: Request): { ok: boolean; origem?: string } {
   if (ehChamadaInterna(req.headers)) return { ok: true, origem: "interno" };
 
-  const nome = validarTokenApi(tokenDoPedido(req.headers));
+  const nome = validarTokenApi(tokenDoPedido(req.headers, req.url));
   if (nome) return { ok: true, origem: nome };
 
   if (usuarioPorCookie(lerCookie(req.headers, COOKIE_NOME))) return { ok: true, origem: "painel" };
 
   return { ok: false };
 }
+
+export const ERRO_TOKEN_V1 = "Token de API invalido ou ausente. Envie Authorization: Bearer po_live_...";
