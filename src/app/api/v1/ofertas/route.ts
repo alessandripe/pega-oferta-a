@@ -7,12 +7,21 @@ import { dispararOferta } from "@/lib/disparador";
 import { registrarCupomAutomatico } from "@/lib/scraper-og";
 import { registrarPrecoHistorico } from "@/lib/db-v3";
 import { autenticarApiV1 } from "@/lib/api-tokens";
+import { filtroDaUrl, listarOfertas } from "@/lib/acoes-agente";
+
+/** Filtros que trocam a lista crua pela lista resumida (mais facil para agentes de IA). */
+const FILTROS = ["ordem", "status", "limite", "loja", "horas", "busca"];
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   if (!autenticarApiV1(req).ok) {
     return NextResponse.json({ erro: "Token de API invalido ou ausente. Envie Authorization: Bearer po_live_..." }, { status: 401 });
+  }
+  // Com filtro (?ordem=melhores&status=nova&limite=10...): lista resumida, com link e se pode postar
+  const params = new URL(req.url).searchParams;
+  if (FILTROS.some((f) => params.has(f))) {
+    return NextResponse.json({ ofertas: listarOfertas(filtroDaUrl(params)) });
   }
   const db = getDbV4();
   const ofertas = db.prepare("SELECT * FROM ofertas ORDER BY criado_em DESC LIMIT 50").all();
