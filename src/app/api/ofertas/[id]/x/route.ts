@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getDb, type Marca, type Oferta } from "@/lib/db";
+import { detectarLoja } from "@/lib/afiliado";
 import { motivoBloqueioLink } from "@/lib/disparador";
+import { linkCurtoMercadoLivre } from "@/lib/mercado-livre";
 import { limparTituloOferta } from "@/lib/parser";
 import { linkIntentX, textoPostX } from "@/lib/x-post";
 
@@ -20,6 +22,13 @@ export async function POST(_req: Request, context: { params: Promise<{ id: strin
   const motivo = motivoBloqueioLink(oferta, marca);
   if (motivo) return NextResponse.json({ ok: false, erro: motivo }, { status: 422 });
 
-  const texto = textoPostX({ ...oferta, titulo: limparTituloOferta(oferta.titulo) || oferta.titulo });
+  // Mercado Livre: link curto do Gerador de Links (se falhar, vai o longo)
+  const curto =
+    detectarLoja(oferta.url_afiliado) === "mercadolivre" ? await linkCurtoMercadoLivre(oferta.url_afiliado).catch(() => "") : "";
+  const texto = textoPostX({
+    ...oferta,
+    url_afiliado: curto || oferta.url_afiliado,
+    titulo: limparTituloOferta(oferta.titulo) || oferta.titulo,
+  });
   return NextResponse.json({ ok: true, texto, url: linkIntentX(texto) });
 }
