@@ -518,6 +518,11 @@ export function converterLinkAfiliado(
 
     if (loja === "mercadolivre" && ml) {
       const t = lerTagMercadoLivre(ml);
+      // Rastreio do ML (matt_tracing_id, tracking_id, #polycard...) so alonga o link: a comissao vem do matt_word/matt_tool
+      u.hash = "";
+      for (const chave of [...u.searchParams.keys()]) {
+        if (/^(matt_|tracking_id$|reco_|c_id$|c_uid$|polycard)/i.test(chave)) u.searchParams.delete(chave);
+      }
       if (t.word) u.searchParams.set("matt_word", t.word);
       if (t.tool) u.searchParams.set("matt_tool", t.tool);
       return { urlAfiliado: u.toString(), loja, convertido: t.completa };
