@@ -1,5 +1,5 @@
 import { getDb, type Oferta } from "@/lib/db";
-import { gerarArteStory, lerModeloArte, validarModelo } from "@/lib/arte-story";
+import { gerarArte, lerModeloArte, validarModelo } from "@/lib/arte-story";
 
 export const dynamic = "force-dynamic";
 
@@ -13,11 +13,15 @@ const EXEMPLO = {
   imagem_url: "",
 };
 
-/** Previa da arte do story com o modelo da tela (salvo ou nao), numa oferta real da fila. */
+/**
+ * Previa da arte com o modelo da tela (salvo ou nao), numa oferta real da fila.
+ * Com a variacao ligada, cada pedido sorteia de novo. O cabecalho X-Variacao diz o que saiu.
+ */
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as { modelo?: unknown; oferta_id?: string };
+  const body = (await req.json().catch(() => ({}))) as { modelo?: unknown; oferta_id?: string; formato?: string };
   const r = body.modelo === undefined ? { modelo: lerModeloArte() } : validarModelo(body.modelo);
   if ("erro" in r) return Response.json({ erro: r.erro }, { status: 400 });
+  const formato = body.formato === "feed" ? "feed" : "story";
 
   const db = getDb();
   const oferta = (
@@ -31,9 +35,13 @@ export async function POST(req: Request) {
   ) as Oferta | undefined;
 
   try {
-    const jpeg = await gerarArteStory(oferta || EXEMPLO, r.modelo);
+    const { jpeg, variacao } = await gerarArte(oferta || EXEMPLO, { modelo: r.modelo, formato });
     return new Response(new Uint8Array(jpeg), {
-      headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" },
+      headers: {
+        "Content-Type": "image/jpeg",
+        "Cache-Control": "no-store",
+        "X-Variacao": `${variacao.layout};${variacao.paleta.id}`,
+      },
     });
   } catch (e) {
     return Response.json({ erro: e instanceof Error ? e.message : "Falha ao gerar a arte." }, { status: 500 });
