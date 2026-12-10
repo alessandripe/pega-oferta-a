@@ -62,3 +62,14 @@ test("Resposta real do Gerador de Links (dez/2026, link de produto.mercadolivre.
   assert.equal(lerRespostaLinkCurtoML(corpo, { tag: "eu", tool: "45995142" }), "https://meli.la/1tJd1aW");
   assert.equal(lerRespostaLinkCurtoML(corpo, { tag: "eu", tool: "111" }), "");
 });
+
+test("Pedido: aceita pagina de produto com varios vendedores (/up/MLBU...)", () => {
+  const p = pedidoLinkCurtoML(
+    "https://www.mercadolivre.com.br/ar-condicionado-inverter-9k/up/MLBU5532438816?pdp_filters=item_id%3AMLB7812619976&matt_event_ts=1&matt_word=eu&matt_tool=45995142#polycard_client=x&matt_tool_id=1"
+  );
+  assert.deepEqual(p, {
+    produto: "https://www.mercadolivre.com.br/ar-condicionado-inverter-9k/up/MLBU5532438816?pdp_filters=item_id%3AMLB7812619976",
+    tag: "eu",
+    tool: "45995142",
+  });
+});
