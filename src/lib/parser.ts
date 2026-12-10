@@ -8,7 +8,7 @@ import {
   type LojaDetectada,
 } from "./afiliado";
 import type { Marca } from "./db";
-import { extrairMetadadosUrl } from "./scraper-og";
+import { extrairMetadadosUrl, tituloGenericoDeLoja } from "./scraper-og";
 import { finalizarLinkAfiliado, fotoProdutoShopee } from "./shopee-api";
 import { extrairDadosProdutoMercadoLivre } from "./mercado-livre";
 import { extrairPrecos } from "./preco";
@@ -297,7 +297,8 @@ export async function parsearTextoOferta(
     const ml = await extrairDadosProdutoMercadoLivre(urlExpandida).catch(() => null);
     if (ml) {
       meta.imagemUrl ||= ml.foto;
-      meta.tituloPagina ||= ml.titulo;
+      // O nome lido na pagina do produto (Chrome logado) vale mais que o titulo da pagina baixada sem login
+      if (ml.titulo && !tituloGenericoDeLoja(ml.titulo)) meta.tituloPagina = ml.titulo;
       if (ml.preco > 0) {
         meta.precoAtual = ml.preco;
         meta.precoAntigo = ml.precoAntigo;

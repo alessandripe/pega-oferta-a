@@ -189,6 +189,8 @@ export async function extrairMetadadosUrl(urlStr: string, exigirProduto = false)
           .replace(/\s*\|\s*Mercado Livre.*$/i, "")
           .replace(/\s*\|\s*Shopee.*$/i, "")
           .trim();
+        // Pagina de verificacao/login so traz o nome do site ("Mercado Libre"): isso nao e o produto
+        if (tituloGenericoDeLoja(tituloPagina)) tituloPagina = "";
         break;
       }
     }
@@ -256,5 +258,12 @@ export function registrarCupomAutomatico(
     loja || "outra",
     tituloOferta.slice(0, 120),
     new Date().toISOString()
+  );
+}
+
+/** Titulo que e so o nome da loja (pagina de verificacao, login ou erro), nao o nome do produto. */
+export function tituloGenericoDeLoja(titulo: string): boolean {
+  return /^(mercado\s*li[vb]re|amazon(\.com)?(\.br)?|shopee|magalu|magazine\s*luiza|aliexpress)(\s*(brasil|brazil))?$/i.test(
+    (titulo || "").trim()
   );
 }
