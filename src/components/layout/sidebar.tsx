@@ -10,6 +10,7 @@ import { AvatarLogo } from "@/components/ui/avatar-logo";
 import {
   LayoutDashboard,
   Tag,
+  Link2,
   Radio,
   Layers,
   Plug,
@@ -348,6 +349,13 @@ export function Sidebar({
           icon: Radio,
           corBg: "var(--sec-fontes-bg)",
           corFg: "var(--sec-fontes-fg)",
+        },
+        {
+          href: "/postar",
+          label: "Postar link",
+          icon: Link2,
+          corBg: "var(--sec-ofertas-bg)",
+          corFg: "var(--sec-ofertas-fg)",
         },
         {
           href: "/ofertas",

@@ -11,6 +11,7 @@ import {
   ExternalLink,
   Flame,
   Image as ImageIcon,
+  Link2,
   Plus,
   RefreshCw,
   Search,
@@ -287,6 +288,14 @@ export default function OfertasPage() {
               <RefreshCw className={`h-4 w-4 ${sincronizando ? "animate-spin" : ""}`} />
               <span>{sincronizando ? "Sincronizando..." : "Sincronizar agora"}</span>
             </button>
+            <a
+              href="/postar"
+              title="Cole o link do produto e poste direto"
+              className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-linha-forte bg-superficie px-4 text-sm font-semibold text-tinta transition hover:border-fogo"
+            >
+              <Link2 className="h-4 w-4 text-fogo" />
+              <span>Postar link</span>
+            </a>
             <button
               type="button"
               onClick={() => setGavetaAberta(true)}
