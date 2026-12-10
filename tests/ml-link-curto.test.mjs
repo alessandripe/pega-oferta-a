@@ -40,3 +40,25 @@ test("Resposta: recusa link de outra conta, link estranho ou erro", () => {
   assert.equal(lerRespostaLinkCurtoML("<html>", { tag: "a", tool: "1" }), "");
   assert.equal(ehLinkCurtoML("https://mercadolivre.com/sec/2AbC9xY"), true);
 });
+
+test("Resposta real do Gerador de Links (dez/2026, link de produto.mercadolivre.com.br)", () => {
+  const corpo = JSON.stringify({
+    status: 200,
+    urls: [
+      {
+        id: "1tJd1aW",
+        created: true,
+        tag: "eu",
+        short_url: "https://meli.la/1tJd1aW",
+        long_url: "https://www.mercadolivre.com.br/social/eu?matt_word=eu&matt_tool=45995142&forceInApp=true&ref=abc%2Bdef",
+        type_url: "SOCIAL_PROFILE_ENCRYPTED",
+        origin_url: "https://produto.mercadolivre.com.br/MLB-3676440389-polo-_JM",
+      },
+    ],
+    total_items: 1,
+    total_success: 1,
+    total_error: 0,
+  });
+  assert.equal(lerRespostaLinkCurtoML(corpo, { tag: "eu", tool: "45995142" }), "https://meli.la/1tJd1aW");
+  assert.equal(lerRespostaLinkCurtoML(corpo, { tag: "eu", tool: "111" }), "");
+});
