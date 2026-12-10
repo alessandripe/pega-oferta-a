@@ -95,3 +95,25 @@ export function extrairPrecos(texto: string): {
   const antigo = sorted[sorted.length - 1];
   return comDesconto(preco, antigo > preco && preco >= antigo * 0.1 ? antigo : null);
 }
+
+/** Preco que a pessoa digitou na tela: "1.299,90", "1299,9", "1299.90" ou "1.299". null se vazio/invalido. */
+export function lerPrecoDigitado(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  let n: number;
+  if (typeof v === "string") {
+    const bruto = v.trim();
+    const jeitoBR = bruto.includes(",") || /^\d{1,3}(\.\d{3})+$/.test(bruto);
+    n = Number((jeitoBR ? bruto.replace(/\./g, "").replace(",", ".") : bruto).replace(/[^\d.]/g, ""));
+  } else {
+    n = Number(v);
+  }
+  return Number.isFinite(n) && n > 0 && n < 1_000_000 ? Math.round(n * 100) / 100 : null;
+}
+
+/** Preco como o Mercado Livre mostra na pagina: fracao "1.299" + centavos "90" -> 1299.9 */
+export function precoDasPartesML(fracao: string, centavos: string): number {
+  const inteiro = Number((fracao || "").replace(/\D/g, ""));
+  if (!inteiro) return 0;
+  const cent = Number((centavos || "").replace(/\D/g, "").slice(0, 2).padEnd(2, "0")) || 0;
+  return inteiro + cent / 100;
+}

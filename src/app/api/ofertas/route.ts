@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
-import { expirarOfertasAntigas, getDb, gerarId, type Marca, type Oferta } from "@/lib/db";
+import { expirarOfertasAntigas, getDb, type Marca, type Oferta } from "@/lib/db";
 import { parsearTextoOferta } from "@/lib/parser";
 import { jaExisteRecente } from "@/lib/coletor";
-import { registrarCupomAutomatico } from "@/lib/scraper-og";
-import { registrarPrecoHistorico } from "@/lib/db-v3";
+import { salvarOfertaParseada } from "@/lib/postar-link";
 
 export async function GET(req: Request) {
   expirarOfertasAntigas();
@@ -89,36 +88,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const id = gerarId("ofr");
-  const agora = new Date().toISOString();
-  const statusInicial = body.aprovar ? "aprovada" : "nova";
-
-  db.prepare(`
-    INSERT INTO ofertas (
-      id, marca_id, fonte_id, titulo, loja, preco, preco_antigo, desconto_pct,
-      cupom, url_original, url_afiliado, imagem_url, hash_dedup, status,
-      cliques, exemplo, texto_original, criado_em, enviada_em
-    ) VALUES (?, ?, 'fnt_manual', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0, ?, ?, NULL)
-  `).run(
-    id,
-    marca.id,
-    parseada.titulo,
-    parseada.loja,
-    parseada.preco,
-    parseada.preco_antigo,
-    parseada.desconto_pct,
-    parseada.cupom,
-    parseada.url_original,
-    parseada.url_afiliado,
-    parseada.imagem_url,
-    parseada.hash_dedup,
-    statusInicial,
-    body.texto.trim(),
-    agora
-  );
-
-  if (parseada.cupom) registrarCupomAutomatico(parseada.cupom, parseada.loja, parseada.titulo);
-  registrarPrecoHistorico(parseada.hash_dedup, parseada.preco);
+  const id = salvarOfertaParseada(parseada, marca, body.texto, body.aprovar ? "aprovada" : "nova");
   const oferta = db.prepare("SELECT * FROM ofertas WHERE id = ?").get(id);
   return NextResponse.json({ oferta, parseada }, { status: 201 });
 }

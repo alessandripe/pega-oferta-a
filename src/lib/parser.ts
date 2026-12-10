@@ -10,8 +10,17 @@ import {
 import type { Marca } from "./db";
 import { extrairMetadadosUrl } from "./scraper-og";
 import { finalizarLinkAfiliado, fotoProdutoShopee } from "./shopee-api";
-import { extrairFotoProdutoMercadoLivre } from "./mercado-livre";
+import { extrairDadosProdutoMercadoLivre } from "./mercado-livre";
 import { extrairPrecos } from "./preco";
+import {
+  ABERTURAS_MSG,
+  FECHOS_MSG,
+  blocoCupom as blocoCupomVariado,
+  blocoPreco as blocoPrecoVariado,
+  escolher,
+  sortearOpcoesDoModelo,
+  type Sorteio,
+} from "./variacoes-texto";
 
 export { extrairPrecos };
 
@@ -199,7 +208,9 @@ export function formatarMensagemOferta(
     imagem_url: string;
   },
   template: string,
-  extras?: { marca?: string; vitrine?: string }
+  extras?: { marca?: string; vitrine?: string },
+  /** No envio passe Math.random: preco, cupom, abertura, fecho e {a|b} mudam a cada mensagem. */
+  sortear?: Sorteio
 ): string {
   const nomeLoja =
     NOMES_LOJAS[(oferta.loja as LojaDetectada) || "outra"] || oferta.loja;
@@ -212,17 +223,17 @@ export function formatarMensagemOferta(
   const parcelasFmt =
     oferta.preco >= 100 ? `10x de ${formatarMoeda(oferta.preco / 10)} sem juros` : "";
 
-  let blocoPreco = "";
-  if (temAntigo && oferta.preco_antigo) {
-    const desc = oferta.desconto_pct ? ` (-${oferta.desconto_pct}%)` : "";
-    blocoPreco = `De ~${formatarMoeda(oferta.preco_antigo)}~ por *${formatarMoeda(
-      oferta.preco
-    )}*${desc}`;
-  } else if (oferta.preco > 0) {
-    blocoPreco = `Por *${formatarMoeda(oferta.preco)}*`;
-  }
-
-  const blocoCupom = oferta.cupom ? `🏷️ Cupom: \`${oferta.cupom}\`` : "";
+  const blocoPreco = blocoPrecoVariado(
+    {
+      de: temAntigo && oferta.preco_antigo ? formatarMoeda(oferta.preco_antigo) : "",
+      por: formatarMoeda(oferta.preco),
+      pct: oferta.desconto_pct ? ` (-${oferta.desconto_pct}%)` : "",
+      temAntigo,
+      temPreco: oferta.preco > 0,
+    },
+    sortear
+  );
+  const blocoCupom = blocoCupomVariado(oferta.cupom, sortear);
   const tituloLimpo = limparTituloOferta(oferta.titulo) || oferta.titulo;
   const linkLimpo = limparUrlPlaceholder(oferta.url_afiliado);
 
@@ -240,10 +251,12 @@ export function formatarMensagemOferta(
     "{{bloco_cupom}}": blocoCupom,
     "{{marca}}": extras?.marca || "",
     "{{vitrine}}": extras?.vitrine || "",
+    "{{abertura}}": escolher(ABERTURAS_MSG, sortear),
+    "{{fecho}}": escolher(FECHOS_MSG, sortear),
   };
 
   // Processa linha por linha: se uma linha continha variaveis opcionais que ficaram vazias, remove a linha inteira para nao deixar lixo visual
-  const linhas = template.split(/\r?\n/);
+  const linhas = sortearOpcoesDoModelo(template, sortear).split(/\r?\n/);
   const saida: string[] = [];
   for (const linha of linhas) {
     const varsNaLinha = linha.match(/\{\{[a-z_]+\}\}/g) || [];
@@ -270,14 +283,28 @@ export async function parsearTextoOferta(
   const { encontrada: urlEncontrada, expandida: urlExpandida } = await urlDaLojaNaMensagem(textoBruto);
   const meta = urlExpandida
     ? await extrairMetadadosUrl(urlExpandida, exigirFotoDaLoja)
-    : { imagemUrl: "", tituloPagina: "" };
-  // A pagina nao entregou a foto: Mercado Livre pelo Chrome logado, Shopee pela API de afiliados
-  if (urlExpandida && !meta.imagemUrl) {
-    meta.imagemUrl =
-      (await extrairFotoProdutoMercadoLivre(urlExpandida).catch(() => "")) ||
-      (await fotoProdutoShopee(urlExpandida).catch(() => ""));
+    : { imagemUrl: "", tituloPagina: "", precoAtual: 0, precoAntigo: 0 };
+  let { preco, precoAntigo, descontoPct } = extrairPrecos(textoBruto);
+  // Colou so o link (sem preco no texto): o preco vem da propria pagina do produto
+  const usarPrecoDaPagina = !exigirFotoDaLoja && preco <= 0;
+  // A pagina nao entregou a foto (ou o preco): Mercado Livre pelo Chrome logado, Shopee pela API de afiliados
+  if (urlExpandida && (!meta.imagemUrl || (usarPrecoDaPagina && !meta.precoAtual))) {
+    const ml = await extrairDadosProdutoMercadoLivre(urlExpandida).catch(() => null);
+    if (ml) {
+      meta.imagemUrl ||= ml.foto;
+      meta.tituloPagina ||= ml.titulo;
+      if (ml.preco > 0) {
+        meta.precoAtual = ml.preco;
+        meta.precoAntigo = ml.precoAntigo;
+      }
+    }
+    if (!meta.imagemUrl) meta.imagemUrl = await fotoProdutoShopee(urlExpandida).catch(() => "");
   }
-  const { preco, precoAntigo, descontoPct } = extrairPrecos(textoBruto);
+  if (usarPrecoDaPagina && meta.precoAtual > 0) {
+    preco = meta.precoAtual;
+    precoAntigo = meta.precoAntigo > preco ? meta.precoAntigo : null;
+    descontoPct = precoAntigo ? Math.round(((precoAntigo - preco) / precoAntigo) * 100) : null;
+  }
   const cupom = extrairCupom(textoBruto);
   const tituloExtraido = extrairTitulo(textoBruto);
   const titulo = tituloExtraido === "Oferta sem titulo" && meta.tituloPagina ? meta.tituloPagina.slice(0, 140) : tituloExtraido;
