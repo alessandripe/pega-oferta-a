@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Facebook, Linkedin } from "lucide-react";
 
 export type Posicao = "esquerda" | "centro" | "direita";
-export type Layout = "cartao" | "vitrine" | "etiqueta";
+export type Layout = "cartao" | "vitrine" | "etiqueta" | "destaque" | "compadre";
 
 export interface Modelo {
   layout: Layout;
@@ -16,6 +16,12 @@ export interface Modelo {
   arroba: string;
   chamada: string;
   subchamada: string;
+  logo_escuro: string;
+  mascotes: string[];
+  variar_layout: boolean;
+  variar_cores: boolean;
+  paletas: string[];
+  arte_nos_posts: boolean;
 }
 
 export interface Canal {
