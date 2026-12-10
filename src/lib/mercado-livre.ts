@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium, type BrowserContext, type Page, type Route } from "playwright-core";
 import { localizarNavegador } from "./navegador-local";
+import { precoDasPartesML } from "./preco";
 import { API_LINK_CURTO_ML, lerRespostaLinkCurtoML, pedidoLinkCurtoML } from "./ml-link-curto";
 
 const LOGIN = "https://www.mercadolivre.com.br/afiliados/linkbuilder";
@@ -136,12 +137,34 @@ function urlProdutoMercadoLivre(valor: string): URL | undefined {
   }
 }
 
+export interface DadosProdutoMercadoLivre {
+  foto: string;
+  titulo: string;
+  preco: number;
+  precoAntigo: number;
+}
+
 /** Foto do produto lida na pagina aberta no Chrome logado. "" se nao tiver login ou nao der. */
 export async function extrairFotoProdutoMercadoLivre(url: string): Promise<string> {
+  return (await extrairDadosProdutoMercadoLivre(url))?.foto || "";
+}
+
+const dadosMlCache = globalThis as typeof globalThis & {
+  pegaMlDados?: Map<string, { ate: number; dados: DadosProdutoMercadoLivre }>;
+};
+
+/**
+ * Foto, titulo, preco atual e preco "de" (riscado) da pagina do produto aberta no Chrome logado.
+ * null se nao tiver login, nao for pagina de produto ou nao der.
+ */
+export async function extrairDadosProdutoMercadoLivre(url: string): Promise<DadosProdutoMercadoLivre | null> {
   const produto = urlProdutoMercadoLivre(url);
-  if (!produto || !temLogin()) return "";
+  if (!produto || !temLogin()) return null;
+  const cache = (dadosMlCache.pegaMlDados ||= new Map());
+  const salvo = cache.get(produto.href);
+  if (salvo && salvo.ate > Date.now()) return salvo.dados;
   return naFila(async () => {
-    if (!(await liberarConsulta())) return "";
+    if (!(await liberarConsulta())) return null;
     // So deixa a aba falar com o proprio Mercado Livre e so navegar para pagina de produto
     const filtrar = async (rota: Route) => {
       const pedido = rota.request();
@@ -166,24 +189,54 @@ export async function extrairFotoProdutoMercadoLivre(url: string): Promise<strin
       const resposta = await aba.goto(produto.href, { waitUntil: "domcontentloaded", timeout: 15_000 });
       if (resposta?.status() === 429) {
         pausar(await resposta.headerValue("retry-after"));
-        return "";
+        return null;
       }
       if (resposta?.status() === 401 || resposta?.status() === 403 || /\/captcha\//i.test(aba.url())) {
         estado.pegaMercadoLivrePedeLogin = true;
-        return "";
+        return null;
       }
-      if (!resposta?.ok() || !urlProdutoMercadoLivre(aba.url())) return "";
+      if (!resposta?.ok() || !urlProdutoMercadoLivre(aba.url())) return null;
       estado.pegaMercadoLivrePausas429 = 0;
-      const foto = await aba.evaluate(
-        () =>
-          document.querySelector<HTMLMetaElement>('meta[property="og:image:secure_url"], meta[property="og:image"]')?.content ||
-          document.querySelector<HTMLImageElement>("img.ui-pdp-gallery__figure__image")?.currentSrc ||
-          document.querySelector<HTMLImageElement>("img.ui-pdp-gallery__figure__image")?.src ||
-          ""
-      );
-      return /^https:\/\/[a-z0-9.-]*mlstatic\.com\//i.test(foto) ? foto : "";
+      const lido = await aba.evaluate(() => {
+        const texto = (sel: string) => document.querySelector(sel)?.textContent?.trim() || "";
+        const partes = (raiz: Element | null | undefined) => ({
+          fracao: raiz?.querySelector(".andes-money-amount__fraction")?.textContent || "",
+          centavos: raiz?.querySelector(".andes-money-amount__cents")?.textContent || "",
+        });
+        // Preco atual: o bloco principal de preco da pagina do produto
+        const blocoAtual =
+          document.querySelector(".ui-pdp-price__second-line .andes-money-amount") ||
+          document.querySelector('[data-testid="price-part"] .andes-money-amount');
+        const blocoAntigo =
+          document.querySelector(".ui-pdp-price__original-value") ||
+          document.querySelector("s.andes-money-amount--previous");
+        return {
+          foto:
+            document.querySelector<HTMLMetaElement>('meta[property="og:image:secure_url"], meta[property="og:image"]')?.content ||
+            document.querySelector<HTMLImageElement>("img.ui-pdp-gallery__figure__image")?.currentSrc ||
+            document.querySelector<HTMLImageElement>("img.ui-pdp-gallery__figure__image")?.src ||
+            "",
+          titulo: texto("h1.ui-pdp-title") || document.querySelector<HTMLMetaElement>('meta[property="og:title"]')?.content || "",
+          precoMeta: document.querySelector<HTMLMetaElement>('meta[itemprop="price"]')?.content || "",
+          atual: partes(blocoAtual),
+          antigo: partes(blocoAntigo),
+        };
+      });
+      const metaNum = Number(lido.precoMeta);
+      const preco =
+        Number.isFinite(metaNum) && metaNum > 0 ? metaNum : precoDasPartesML(lido.atual.fracao, lido.atual.centavos);
+      const antigo = precoDasPartesML(lido.antigo.fracao, lido.antigo.centavos);
+      const dados: DadosProdutoMercadoLivre = {
+        foto: /^https:\/\/[a-z0-9.-]*mlstatic\.com\//i.test(lido.foto) ? lido.foto : "",
+        titulo: lido.titulo.replace(/\s*\|\s*Mercado Livre.*$/i, "").replace(/\s+/g, " ").trim().slice(0, 200),
+        preco: preco > 0 && preco < 1_000_000 ? Math.round(preco * 100) / 100 : 0,
+        precoAntigo: antigo > preco && antigo < 1_500_000 ? Math.round(antigo * 100) / 100 : 0,
+      };
+      if (cache.size > 500) cache.clear();
+      cache.set(produto.href, { ate: Date.now() + 10 * 60_000, dados });
+      return dados;
     } catch {
-      return "";
+      return null;
     } finally {
       await aba?.unroute("**/*", filtrar).catch(() => {});
     }
