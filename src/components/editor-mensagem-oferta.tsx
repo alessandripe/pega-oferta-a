@@ -1,7 +1,17 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Check, MessageSquareText, Save, Sparkles } from "lucide-react";
+import { useMemo, useRef, useState } from "react";
+import { Check, MessageSquareText, Save, Shuffle, Sparkles } from "lucide-react";
+import {
+  ABERTURAS_MSG,
+  FECHOS_MSG,
+  MODELO_CUMPADI_VARIADO,
+  blocoCupom,
+  blocoPreco,
+  escolher,
+  sortearOpcoesDoModelo,
+  type Sorteio,
+} from "@/lib/variacoes-texto";
 
 interface Props {
   marcaId: string;
@@ -24,9 +34,15 @@ const VARIAVEIS: Array<{ chave: string; label: string; exemplo: string }> = [
   { chave: "{{link}}", label: "Link afiliado", exemplo: "https://amzn.to/pega-oferta" },
   { chave: "{{marca}}", label: "Sua marca", exemplo: "Pega Oferta" },
   { chave: "{{vitrine}}", label: "Sua vitrine", exemplo: "https://seusite.com/vitrine" },
+  { chave: "{{abertura}}", label: "Abertura que muda", exemplo: "Cumpadi achou! 👀" },
+  { chave: "{{fecho}}", label: "Fecho que muda", exemplo: "⏳ Corre que acaba!" },
 ];
 
 const PRESETS: Array<{ nome: string; texto: string }> = [
+  {
+    nome: "Cumpadi (muda a cada envio)",
+    texto: MODELO_CUMPADI_VARIADO,
+  },
   {
     nome: "Padrão Limpo",
     texto: `🔥 *{{titulo}}*\n\n💰 {{bloco_preco}}\n{{bloco_cupom}}\n🏪 Loja: {{loja}}\n\n🛒 *Compre aqui:* {{link}}`,
@@ -45,24 +61,29 @@ const PRESETS: Array<{ nome: string; texto: string }> = [
   },
 ];
 
-function renderPreview(template: string, comCupom: boolean, marcaNome: string): string {
+function renderPreview(template: string, comCupom: boolean, marcaNome: string, sortear?: Sorteio): string {
   const mapa: Record<string, string> = {
     "{{titulo}}": "Fone JBL Tune 520BT Bluetooth 57h",
     "{{loja}}": "Amazon",
-    "{{bloco_preco}}": "De ~R$ 299,00~ por *R$ 179,90* (-40%)",
+    "{{bloco_preco}}": blocoPreco(
+      { de: "R$ 299,00", por: "R$ 179,90", pct: " (-40%)", temAntigo: true, temPreco: true },
+      sortear
+    ),
     "{{preco}}": "R$ 179,90",
     "{{preco_antigo}}": "R$ 299,00",
     "{{desconto}}": "40%",
     "{{economia}}": "R$ 119,10",
     "{{parcelas}}": "10x de R$ 17,99 sem juros",
-    "{{bloco_cupom}}": comCupom ? "🏷️ Cupom: `JBL15`" : "",
+    "{{bloco_cupom}}": comCupom ? blocoCupom("JBL15", sortear) : "",
     "{{cupom}}": comCupom ? "JBL15" : "",
     "{{link}}": "https://www.amazon.com.br/dp/B0C1.../?tag=seucanal-20",
     "{{marca}}": marcaNome || "Pega Oferta",
     "{{vitrine}}": "http://localhost:3000/vitrine",
+    "{{abertura}}": escolher(ABERTURAS_MSG, sortear),
+    "{{fecho}}": escolher(FECHOS_MSG, sortear),
   };
 
-  const linhas = template.split(/\r?\n/);
+  const linhas = sortearOpcoesDoModelo(template, sortear).split(/\r?\n/);
   const saida: string[] = [];
   for (const linha of linhas) {
     const vars = linha.match(/\{\{[a-z_]+\}\}/g) || [];
@@ -109,6 +130,8 @@ export function EditorMensagemOferta({
 }: Props) {
   const [template, setTemplate] = useState(templateInicial || PRESETS[0].texto);
   const [comCupom, setComCupom] = useState(true);
+  // 0 = previa fixa (primeira opcao); cada clique em "Ver outra versao" sorteia de novo
+  const [versao, setVersao] = useState(0);
   const [salvando, setSalvando] = useState(false);
   const [salvoOk, setSalvoOk] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -148,7 +171,10 @@ export function EditorMensagemOferta({
     }
   }
 
-  const previewTexto = renderPreview(template, comCupom, marcaNome);
+  const previewTexto = useMemo(
+    () => renderPreview(template, comCupom, marcaNome, versao > 0 ? Math.random : undefined),
+    [template, comCupom, marcaNome, versao]
+  );
 
   return (
     <section id="modelo-mensagem" className="caixa p-6">
@@ -162,6 +188,7 @@ export function EditorMensagemOferta({
           </div>
           <p className="mt-1 text-xs text-tinta-3">
             Personalize exatamente como cada oferta cai no WhatsApp e Telegram. Linhas com variáveis vazias (ex.: oferta sem cupom) somem automaticamente.
+            A cada envio o texto do preço e do cupom muda sozinho, e {"{{abertura}}"} e {"{{fecho}}"} sorteiam uma frase do Cumpadi.
           </p>
         </div>
 
@@ -226,7 +253,8 @@ export function EditorMensagemOferta({
           />
           <p className="text-[11px] text-tinta-3">
             Formatação do WhatsApp: <code>*negrito*</code>, <code>~riscado~</code>,{" "}
-            <code>_itálico_</code> e <code>`cupom`</code>.
+            <code>_itálico_</code> e <code>`cupom`</code>. Para variar do seu jeito, escreva as opções entre chaves
+            separadas por barra: <code>{"{Corre|Voa|Aproveita}"}</code> (a cada envio sai uma).
           </p>
         </div>
 
@@ -236,6 +264,15 @@ export function EditorMensagemOferta({
             <span className="text-[11px] font-bold uppercase tracking-wider text-tinta-3">
               Preview ao vivo no WhatsApp
             </span>
+            <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setVersao((v) => v + 1)}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-tinta-2 transition hover:text-fogo"
+            >
+              <Shuffle className="h-3.5 w-3.5" />
+              Ver outra versão
+            </button>
             <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-tinta-2">
               <input
                 type="checkbox"
@@ -245,6 +282,7 @@ export function EditorMensagemOferta({
               />
               <span>Simular com cupom</span>
             </label>
+            </div>
           </div>
 
           <div className="flex-1 rounded-[16px] border border-linha bg-[#efeae2] p-4">

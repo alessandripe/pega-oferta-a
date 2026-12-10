@@ -12,6 +12,15 @@ import { extrairMetadadosUrl } from "./scraper-og";
 import { finalizarLinkAfiliado, fotoProdutoShopee } from "./shopee-api";
 import { extrairFotoProdutoMercadoLivre } from "./mercado-livre";
 import { extrairPrecos } from "./preco";
+import {
+  ABERTURAS_MSG,
+  FECHOS_MSG,
+  blocoCupom as blocoCupomVariado,
+  blocoPreco as blocoPrecoVariado,
+  escolher,
+  sortearOpcoesDoModelo,
+  type Sorteio,
+} from "./variacoes-texto";
 
 export { extrairPrecos };
 
@@ -199,7 +208,9 @@ export function formatarMensagemOferta(
     imagem_url: string;
   },
   template: string,
-  extras?: { marca?: string; vitrine?: string }
+  extras?: { marca?: string; vitrine?: string },
+  /** No envio passe Math.random: preco, cupom, abertura, fecho e {a|b} mudam a cada mensagem. */
+  sortear?: Sorteio
 ): string {
   const nomeLoja =
     NOMES_LOJAS[(oferta.loja as LojaDetectada) || "outra"] || oferta.loja;
@@ -212,17 +223,17 @@ export function formatarMensagemOferta(
   const parcelasFmt =
     oferta.preco >= 100 ? `10x de ${formatarMoeda(oferta.preco / 10)} sem juros` : "";
 
-  let blocoPreco = "";
-  if (temAntigo && oferta.preco_antigo) {
-    const desc = oferta.desconto_pct ? ` (-${oferta.desconto_pct}%)` : "";
-    blocoPreco = `De ~${formatarMoeda(oferta.preco_antigo)}~ por *${formatarMoeda(
-      oferta.preco
-    )}*${desc}`;
-  } else if (oferta.preco > 0) {
-    blocoPreco = `Por *${formatarMoeda(oferta.preco)}*`;
-  }
-
-  const blocoCupom = oferta.cupom ? `🏷️ Cupom: \`${oferta.cupom}\`` : "";
+  const blocoPreco = blocoPrecoVariado(
+    {
+      de: temAntigo && oferta.preco_antigo ? formatarMoeda(oferta.preco_antigo) : "",
+      por: formatarMoeda(oferta.preco),
+      pct: oferta.desconto_pct ? ` (-${oferta.desconto_pct}%)` : "",
+      temAntigo,
+      temPreco: oferta.preco > 0,
+    },
+    sortear
+  );
+  const blocoCupom = blocoCupomVariado(oferta.cupom, sortear);
   const tituloLimpo = limparTituloOferta(oferta.titulo) || oferta.titulo;
   const linkLimpo = limparUrlPlaceholder(oferta.url_afiliado);
 
@@ -240,10 +251,12 @@ export function formatarMensagemOferta(
     "{{bloco_cupom}}": blocoCupom,
     "{{marca}}": extras?.marca || "",
     "{{vitrine}}": extras?.vitrine || "",
+    "{{abertura}}": escolher(ABERTURAS_MSG, sortear),
+    "{{fecho}}": escolher(FECHOS_MSG, sortear),
   };
 
   // Processa linha por linha: se uma linha continha variaveis opcionais que ficaram vazias, remove a linha inteira para nao deixar lixo visual
-  const linhas = template.split(/\r?\n/);
+  const linhas = sortearOpcoesDoModelo(template, sortear).split(/\r?\n/);
   const saida: string[] = [];
   for (const linha of linhas) {
     const varsNaLinha = linha.match(/\{\{[a-z_]+\}\}/g) || [];
