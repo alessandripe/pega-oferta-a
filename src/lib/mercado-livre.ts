@@ -10,6 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { chromium, type BrowserContext, type Page, type Route } from "playwright-core";
 import { localizarNavegador } from "./navegador-local";
+import { API_LINK_CURTO_ML, lerRespostaLinkCurtoML, pedidoLinkCurtoML } from "./ml-link-curto";
 
 const LOGIN = "https://www.mercadolivre.com.br/afiliados/linkbuilder";
 const perfil = path.resolve(process.env.PEGA_DADOS_DIR?.trim() || path.join(process.cwd(), "dados"), "mercado-livre");
@@ -187,4 +188,109 @@ export async function extrairFotoProdutoMercadoLivre(url: string): Promise<strin
       await aba?.unroute("**/*", filtrar).catch(() => {});
     }
   });
+}
+
+// ---------- Link curto do Gerador de Links (mercadolivre.com/sec/...) ----------
+
+const linksCurtos = globalThis as typeof globalThis & {
+  pegaMlCurtos?: Map<string, string>;
+  pegaMlAbaLinks?: Page;
+  pegaMlAbaLinksDesde?: number;
+  pegaMlUltimoCurto?: number;
+};
+
+/** Aba so do Gerador de Links: fica aberta para reaproveitar o csrf (recarrega a cada 20 min). */
+async function abaGeradorDeLinks(): Promise<Page | null> {
+  await pagina();
+  const contexto = estado.pegaMercadoLivre!;
+  let aba = linksCurtos.pegaMlAbaLinks;
+  const velha = Date.now() - (linksCurtos.pegaMlAbaLinksDesde || 0) > 20 * 60_000;
+  if (aba && !aba.isClosed() && aba.context() === contexto && !velha && /\/afiliados\/linkbuilder/.test(aba.url())) return aba;
+  if (!aba || aba.isClosed() || aba.context() !== contexto) {
+    aba = await contexto.newPage();
+    // So fala com o proprio Mercado Livre
+    await aba.route("**/*", async (rota) => {
+      const u = new URL(rota.request().url());
+      if (u.protocol === "https:" && /(^|\.)(mercadolivre\.com\.br|mercadolivre\.com|mlstatic\.com|meli\.la)$/i.test(u.hostname)) {
+        await rota.continue();
+      } else {
+        await rota.abort();
+      }
+    });
+    linksCurtos.pegaMlAbaLinks = aba;
+  }
+  const resposta = await aba.goto(LOGIN, { waitUntil: "domcontentloaded", timeout: 15_000 });
+  if (resposta?.status() === 429) {
+    pausar(await resposta.headerValue("retry-after"));
+    return null;
+  }
+  if (!/\/afiliados\/linkbuilder/.test(aba.url())) {
+    // Mandou para o login ou verificacao: a sessao do ML expirou
+    if (/\/login|captcha|account-verification/i.test(aba.url())) estado.pegaMercadoLivrePedeLogin = true;
+    return null;
+  }
+  linksCurtos.pegaMlAbaLinksDesde = Date.now();
+  return aba;
+}
+
+/**
+ * Link curto do ML (o mesmo do Gerador de Links do ML Afiliados) para o link longo de afiliado.
+ * Usa o Chrome logado em Contas de Afiliado. Devolve "" se nao tiver login ou se falhar: quem chama
+ * continua com o link longo, que credita do mesmo jeito.
+ */
+export async function linkCurtoMercadoLivre(urlAfiliado: string): Promise<string> {
+  if (process.env.PEGA_ML_LINK_CURTO === "0") return "";
+  const pedido = pedidoLinkCurtoML(urlAfiliado);
+  if (!pedido || !temLogin()) return "";
+  const cache = (linksCurtos.pegaMlCurtos ||= new Map());
+  const chave = `${pedido.produto}|${pedido.tag}|${pedido.tool}`;
+  const salvo = cache.get(chave);
+  if (salvo) return salvo;
+  const tentativa = naFila(async () => {
+    if (lerEstadoMercadoLivre().estado !== "pronto" || estado.pegaMercadoLivreLogin) return "";
+    const espera = 1_500 - (Date.now() - (linksCurtos.pegaMlUltimoCurto || 0));
+    if (espera > 0) await aguardar(espera);
+    linksCurtos.pegaMlUltimoCurto = Date.now();
+    try {
+      let aba = await abaGeradorDeLinks();
+      if (!aba) return "";
+      const chamar = (p: Page) =>
+        p.evaluate(
+          async ({ api, urls, tag }) => {
+            const csrf = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content || "";
+            const r = await fetch(api, {
+              method: "POST",
+              credentials: "include",
+              headers: { "Content-Type": "application/json", Accept: "application/json", "x-csrf-token": csrf },
+              body: JSON.stringify({ urls, tag }),
+            });
+            return { status: r.status, corpo: (await r.text()).slice(0, 20_000), retry: r.headers.get("retry-after") };
+          },
+          { api: API_LINK_CURTO_ML, urls: [pedido.produto], tag: pedido.tag }
+        );
+      let r = await chamar(aba);
+      if (r.status === 401 || r.status === 403) {
+        // csrf vencido: recarrega a pagina uma vez e tenta de novo
+        linksCurtos.pegaMlAbaLinksDesde = 0;
+        aba = await abaGeradorDeLinks();
+        if (!aba) return "";
+        r = await chamar(aba);
+      }
+      if (r.status === 429) {
+        pausar(r.retry);
+        return "";
+      }
+      if (r.status < 200 || r.status >= 300) return "";
+      const curto = lerRespostaLinkCurtoML(r.corpo, pedido);
+      if (curto) {
+        if (cache.size > 5000) cache.clear();
+        cache.set(chave, curto);
+      }
+      return curto;
+    } catch {
+      return "";
+    }
+  });
+  // Nao segura o envio: se o ML demorar, segue com o link longo
+  return Promise.race([tentativa, aguardar(25_000, "")]);
 }

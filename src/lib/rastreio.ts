@@ -7,6 +7,8 @@
 import { getConfigOperacao, getDb, type Marca, type Oferta } from "./db";
 import { consultaShopee, credenciaisShopee, gerarLinkCurtoShopee } from "./shopee-api";
 import { encurtarSeLigado } from "./link-proprio";
+import { detectarLoja } from "./afiliado";
+import { linkCurtoMercadoLivre } from "./mercado-livre";
 import { fetchSeguro } from "./rede-segura";
 import { etiquetaDoLinkML, limparSubId, linkComRastreio, subIdDoDestino, tagAmazonValida, type RastreioCanal } from "./rastreio-link";
 
@@ -136,7 +138,14 @@ export async function linkDoDestino(
   }
   // Story do Instagram nao tem link clicavel: quem clica vem pelo link na bio
   if (rede === "instagram") return daLoja;
-  return encurtarSeLigado(oferta.id, jid, daLoja);
+  const proprio = encurtarSeLigado(oferta.id, jid, daLoja);
+  if (proprio !== daLoja) return proprio;
+  // Mercado Livre: link curto igual ao do Gerador de Links (mercadolivre.com/sec/...), ja com a sua etiqueta
+  if (detectarLoja(daLoja) === "mercadolivre") {
+    const curto = await linkCurtoMercadoLivre(daLoja).catch(() => "");
+    if (curto) return curto;
+  }
+  return daLoja;
 }
 
 // ---------- Vendas que voltam das lojas ----------
