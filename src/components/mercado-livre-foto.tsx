@@ -60,8 +60,12 @@ export function MercadoLivreFoto() {
         onClick={() => void abrir()}
         className="rounded-lg border border-linha-forte px-3 py-2 text-xs font-semibold hover:bg-rebaixo disabled:opacity-50"
       >
-        {ocupado ? "Abrindo…" : "Entrar no Mercado Livre (foto dos produtos)"}
+        {ocupado ? "Abrindo…" : "Entrar no Mercado Livre (foto e link curto)"}
       </button>
+      <p className="text-xs text-tinta-3">
+        Com esse login, os posts do Mercado Livre saem com o link curto (mercadolivre.com/sec/…), igual ao do Gerador de Links, já
+        com a sua etiqueta. Entre com a MESMA conta de afiliado da tag salva acima. Sem login, vai o link longo, que também comissiona.
+      </p>
       {situacao && <p role="status" className="text-xs text-tinta-3">{situacao}</p>}
       {mensagem && <p role="status" className="text-xs text-tinta-2">{mensagem}</p>}
     </div>
