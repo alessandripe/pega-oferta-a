@@ -127,7 +127,7 @@ export function ehPaginaDeProduto(url: string): boolean {
   const loja = hostDeLoja(hostDoLink(url));
   if (!loja) return false;
   if (loja === "amazon") return /\/(dp|gp\/product|gp\/aw\/d)\/[A-Z0-9]{10}/i.test(url);
-  if (loja === "mercadolivre") return /\/p\/MLB\d+|MLB-?\d{7,}/i.test(url) && !ehVitrineML(url);
+  if (loja === "mercadolivre") return /\/p\/MLB\d+|\/up\/MLBU\d+|MLB-?\d{7,}/i.test(url) && !ehVitrineML(url);
   if (loja === "shopee") return /-i\.\d+\.\d+|\/product\/\d+\/\d+/.test(url);
   if (loja === "magalu") return Boolean(idProdutoMagalu(url));
   return /\/item\/\d+\.html/.test(url);
@@ -210,6 +210,8 @@ function produtoUnicoNoHtml(html: string): string | null {
     [/https?:\/\/(?:www\.)?amazon\.com\.br\/(?:[^"'\s<>]*\/)?(?:dp|gp\/product)\/([A-Z0-9]{10})/gi, (m) => [`amz:${m[1].toUpperCase()}`, `https://www.amazon.com.br/dp/${m[1].toUpperCase()}`]],
     [/https?:\/\/(?:www\.)?mercadolivre\.com\.br\/[^"'\s<>?#]*\/p\/(MLB\d+)/gi, (m) => [`ml:${m[1]}`, m[0]]],
     [/https?:\/\/produto\.mercadolivre\.com\.br\/(MLB-\d+)[^"'\s<>?#]*/gi, (m) => [`ml:${m[1]}`, m[0]]],
+    // Pagina de produto com varios vendedores (/up/MLBU...): o pdp_filters diz qual anuncio
+    [/https?:\/\/(?:www\.)?mercadolivre\.com\.br\/[^"'\s<>?#]*\/up\/(MLBU\d+)(?:\?pdp_filters=item_id(?:%3A|:)MLB\d+)?/gi, (m) => [`ml:${m[1]}`, m[0]]],
     [/https?:\/\/(?:www\.)?shopee\.com\.br\/[^"'\s<>?#]*-i\.(\d+)\.(\d+)/gi, (m) => [`shp:${m[2]}`, m[0]]],
     [/https?:\/\/(?:[a-z]{2,3}\.)?aliexpress\.com\/item\/(\d+)\.html/gi, (m) => [`ali:${m[1]}`, m[0]]],
     [/https?:\/\/(?:www\.)?magazineluiza\.com\.br\/[^"'\s<>?#]*\/p\/([a-z0-9]{6,})\/[^"'\s<>?#]*/gi, (m) => [`mgl:${m[1].toLowerCase()}`, m[0]]],
@@ -237,7 +239,8 @@ function produtoDoHtmlDaVitrineML(htmlBruto: string): string | null {
   const trecho = html.slice(inicio, inicio + 40000);
   const m =
     trecho.match(/"url":"(?:https?:\/\/)?((?:www\.)?mercadolivre\.com\.br\/[^"?#]*\/p\/MLB\d+)/i) ||
-    trecho.match(/"url":"(?:https?:\/\/)?((?:produto|www)\.mercadolivre\.com\.br\/MLB-\d+[^"?#]*)/i);
+    trecho.match(/"url":"(?:https?:\/\/)?((?:produto|www)\.mercadolivre\.com\.br\/MLB-\d+[^"?#]*)/i) ||
+    trecho.match(/"url":"(?:https?:\/\/)?((?:www\.)?mercadolivre\.com\.br\/[^"?#]*\/up\/MLBU\d+(?:\?pdp_filters=item_id(?:%3A|:)MLB\d+)?)/i);
   return m ? `https://${m[1]}` : null;
 }
 
@@ -293,6 +296,8 @@ export function extrairHashDedup(urlStr: string, tituloFallback = ""): string {
   if (loja === "mercadolivre") {
     const m = urlStr.match(/(MLB-?\d{7,14})/i);
     if (m) return `mercadolivre:${m[1].replace("-", "").toUpperCase()}`;
+    const up = urlStr.match(/\/up\/(MLBU\d{7,14})/i);
+    if (up) return `mercadolivre:${up[1].toUpperCase()}`;
   }
 
   // Shopee item ID
@@ -513,6 +518,11 @@ export function converterLinkAfiliado(
 
     if (loja === "mercadolivre" && ml) {
       const t = lerTagMercadoLivre(ml);
+      // Rastreio do ML (matt_tracing_id, tracking_id, #polycard...) so alonga o link: a comissao vem do matt_word/matt_tool
+      u.hash = "";
+      for (const chave of [...u.searchParams.keys()]) {
+        if (/^(matt_|tracking_id$|reco_|c_id$|c_uid$|polycard)/i.test(chave)) u.searchParams.delete(chave);
+      }
       if (t.word) u.searchParams.set("matt_word", t.word);
       if (t.tool) u.searchParams.set("matt_tool", t.tool);
       return { urlAfiliado: u.toString(), loja, convertido: t.completa };

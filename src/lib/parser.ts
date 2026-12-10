@@ -8,7 +8,7 @@ import {
   type LojaDetectada,
 } from "./afiliado";
 import type { Marca } from "./db";
-import { extrairMetadadosUrl } from "./scraper-og";
+import { extrairMetadadosUrl, tituloGenericoDeLoja } from "./scraper-og";
 import { finalizarLinkAfiliado, fotoProdutoShopee } from "./shopee-api";
 import { extrairDadosProdutoMercadoLivre } from "./mercado-livre";
 import { extrairPrecos } from "./preco";
@@ -82,6 +82,11 @@ export function extrairCupom(texto: string): string {
 const HOST_NAO_E_OFERTA =
   /(^|\.)(chat\.whatsapp\.com|wa\.me|whatsapp\.com|t\.me|telegram\.me|instagram\.com|facebook\.com|fb\.me|youtube\.com|youtu\.be|tiktok\.com|twitter\.com|x\.com|linktr\.ee|discord\.gg)$/i;
 
+/** Link copiado de HTML vem com "&amp;" no lugar de "&": sem isso os parametros (matt_, tracking) nao sao reconhecidos. */
+function semAmp(u: string): string {
+  return u.replace(/&amp;/gi, "&");
+}
+
 function limparFimDoLink(u: string): string {
   return u.replace(/[.,;:!?*_~'"”’)\]]+$/, "");
 }
@@ -90,14 +95,14 @@ function limparFimDoLink(u: string): string {
 export function extrairUrls(texto: string): string[] {
   const achados: Array<{ pos: number; url: string }> = [];
   for (const m of texto.matchAll(/https?:\/\/[^\s<>()]+/gi)) {
-    achados.push({ pos: m.index ?? 0, url: limparFimDoLink(m[0]) });
+    achados.push({ pos: m.index ?? 0, url: semAmp(limparFimDoLink(m[0])) });
   }
   // Grupo de WhatsApp costuma mandar o link sem "https://" (ex.: amzn.to/xyz, link.amazon/abc, meli.la/abc)
   const semEsquema =
     /(?:^|[\s(*_~])((?:[a-z0-9-]+\.)*(?:amzn\.[a-z]{2,3}|a\.co|[a-z0-9-]+\.amazon|amazon\.com(?:\.br)?|meli\.la|mercadoli[vb]re\.com(?:\.br)?|shopee\.com\.br|shope\.ee|shp\.ee|aliexpress\.com|bit\.ly|tinyurl\.com|cutt\.ly|tidd\.ly)\/[^\s<>()]+)/gi;
   for (const m of texto.matchAll(semEsquema)) {
     if (/https?:\/\/$/i.test(texto.slice(0, (m.index ?? 0) + m[0].indexOf(m[1])))) continue;
-    achados.push({ pos: m.index ?? 0, url: `https://${limparFimDoLink(m[1])}` });
+    achados.push({ pos: m.index ?? 0, url: `https://${semAmp(limparFimDoLink(m[1]))}` });
   }
   const vistos = new Set<string>();
   return achados
@@ -292,7 +297,8 @@ export async function parsearTextoOferta(
     const ml = await extrairDadosProdutoMercadoLivre(urlExpandida).catch(() => null);
     if (ml) {
       meta.imagemUrl ||= ml.foto;
-      meta.tituloPagina ||= ml.titulo;
+      // O nome lido na pagina do produto (Chrome logado) vale mais que o titulo da pagina baixada sem login
+      if (ml.titulo && !tituloGenericoDeLoja(ml.titulo)) meta.tituloPagina = ml.titulo;
       if (ml.preco > 0) {
         meta.precoAtual = ml.preco;
         meta.precoAntigo = ml.precoAntigo;

@@ -31,7 +31,7 @@ export function pedidoLinkCurtoML(urlAfiliado: string): { produto: string; tag: 
     u.password ||
     u.port ||
     !/^(?:www\.|produto\.)?mercadolivre\.com\.br$/i.test(u.hostname) ||
-    !/\/(?:p\/MLB\d+|MLB-?\d+)(?:[-/]|$)/i.test(u.pathname)
+    !/\/(?:p\/MLB\d+|up\/MLBU\d+|MLB-?\d+)(?:[-/]|$)/i.test(u.pathname)
   )
     return null;
   const tag = (u.searchParams.get("matt_word") || "").trim();
