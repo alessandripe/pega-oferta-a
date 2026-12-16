@@ -133,7 +133,7 @@ export default function MonitorPage() {
   function copiarBookmarklet() {
     // Abre o painel (ja logado) com titulo + link prontos para revisar. Nao envia nada sozinho.
     const painel = window.location.origin;
-    const code = `javascript:(function(){window.open('${painel}/ofertas?colar='+encodeURIComponent(document.title+'\\n'+location.href),'_blank');})();`;
+    const code = `javascript:(function(){window.open('${painel}/postar?colar='+encodeURIComponent(location.href),'_blank');})();`;
     navigator.clipboard.writeText(code).catch(() => {});
     setCopiadoBook(true);
     setTimeout(() => setCopiadoBook(false), 2500);

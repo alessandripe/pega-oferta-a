@@ -196,6 +196,23 @@ export default function OutrasRedesPage() {
             </div>
           </div>
         </section>
+        {/* A arte serve tambem para baixar em Ofertas e postar na mao, mesmo sem o Buffer */}
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-lg font-extrabold tracking-tight text-tinta">Arte dos posts</h2>
+            <p className="text-sm text-tinta-2">
+              Mesmo sem o Buffer, monte aqui a arte com a foto do produto e baixe pronta em Ofertas → Arte.
+            </p>
+          </div>
+          <AbaArte
+            estado={estado}
+            modelo={modelo}
+            setModelo={setModelo}
+            acao={acao}
+            ocupado={ocupado}
+            avisar={(texto) => setAviso({ ok: false, texto })}
+          />
+        </section>
       </div>
     );
   }
@@ -281,7 +298,7 @@ export default function OutrasRedesPage() {
         {(
           [
             ["canais", "Canais", estado.canais.length, false],
-            ["arte", "Arte do story", null, modeloMudou],
+            ["arte", "Arte dos posts", null, modeloMudou],
             ["textos", "Textos", null, false],
             ["posts", "Posts", estado.resumo.total, estado.resumo.erros_24h > 0],
             ["contas", "Contas Buffer", estado.contas.length, contasComErro > 0],

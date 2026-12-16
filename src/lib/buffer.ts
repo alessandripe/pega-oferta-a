@@ -4,7 +4,7 @@
  * viram post com texto, link e foto. Cada canal do Buffer e um destino da esteira: "buffer:<id>".
  */
 import { getDb, type Oferta } from "./db";
-import { gerarArteStory } from "./arte-story";
+import { gerarArte, lerModeloArte } from "./arte-story";
 import { textoParaRede } from "./texto-redes";
 
 const API = "https://api.buffer.com";
@@ -269,13 +269,21 @@ export async function publicarOfertaNoBuffer(
     const input: Record<string, unknown> = { channelId: canalId, schedulingType: "automatic", mode: "shareNow" };
     if (rede === "instagram") {
       // Story: o texto nao aparece, vai so para o historico do Buffer
-      const arte = await gerarArteStory(oferta);
+      const { jpeg: arte } = await gerarArte(oferta, { formato: "story" });
       input.text = oferta.titulo.slice(0, 200);
       input.assets = [{ image: { id: await subirImagem(conta, arte) } }];
       input.metadata = { instagram: { type: "story", shouldShareToFeed: false } };
     } else {
       input.text = textoParaRede(rede, oferta, mensagem);
-      if (/^https:\/\//i.test(oferta.imagem_url || "")) input.assets = [{ image: { url: oferta.imagem_url } }];
+      // Com "arte nos posts" ligada, vai a arte do feed (foto do produto + preco + marca); se falhar, a foto pura
+      const modelo = lerModeloArte();
+      const arte = modelo.arte_nos_posts
+        ? await gerarArte(oferta, { modelo, formato: "feed" })
+            .then((r) => subirImagem(conta, r.jpeg))
+            .catch(() => "")
+        : "";
+      if (arte) input.assets = [{ image: { id: arte } }];
+      else if (/^https:\/\//i.test(oferta.imagem_url || "")) input.assets = [{ image: { url: oferta.imagem_url } }];
       if (rede === "facebook") input.metadata = { facebook: { type: "post" } };
     }
 

@@ -9,7 +9,8 @@ import {
 import { formatarMensagemOferta } from "./parser";
 import { linkDoDestino } from "./rastreio";
 import { EnderecoBloqueado, fetchConexao } from "./rede-segura";
-import { linkComTagDoUsuario, linkDeLojaOficial } from "./afiliado";
+import { detectarLoja, linkComTagDoUsuario, linkDeLojaOficial } from "./afiliado";
+import { linkCurtoMercadoLivre } from "./mercado-livre";
 import { credenciaisShopee } from "./shopee-api";
 import { cabecalhosWhatsapp } from "./segredo-interno";
 import { PREFIXO_BUFFER, publicarOfertaNoBuffer } from "./buffer";
@@ -270,7 +271,7 @@ export async function dispararOferta(
   }
 
   const cfg = getConfigOperacao();
-  const mensagem = formatarMensagemOferta(oferta, marca.template_mensagem);
+  let mensagem = formatarMensagemOferta(oferta, marca.template_mensagem, undefined, Math.random);
   const bloqueioLink = motivoBloqueioLink(oferta, marca);
   if (bloqueioLink) {
     return { ok: false, status: "erro", detalhe: bloqueioLink, mensagem, enviosCriados: 0 };
@@ -280,6 +281,11 @@ export async function dispararOferta(
   if (!ignorarTravas) {
     const bloqueio = checarTravas(oferta.id, mensagem);
     if (bloqueio) return bloqueio;
+  }
+  // Mercado Livre: link curto do Gerador de Links no lugar do longo (se falhar, fica o longo)
+  if (detectarLoja(oferta.url_afiliado) === "mercadolivre") {
+    const curto = await linkCurtoMercadoLivre(oferta.url_afiliado).catch(() => "");
+    if (curto) mensagem = mensagem.split(oferta.url_afiliado).join(curto);
   }
   const conexoes = db
     .prepare("SELECT * FROM conexoes WHERE marca_id = ? AND ativa = 1")
@@ -426,7 +432,7 @@ export async function dispararOfertaEmGrupos(
   const marca = db.prepare("SELECT * FROM marcas WHERE id = ?").get(oferta.marca_id) as Marca | undefined;
   const templatePadrao =
     marca?.template_mensagem || "🔥 *{{titulo}}*\n\n💰 {{bloco_preco}}\n{{bloco_cupom}}\n\n🛒 {{link}}";
-  const mensagem = opcoes.mensagemCustom?.trim() || formatarMensagemOferta(oferta, templatePadrao);
+  const mensagem = opcoes.mensagemCustom?.trim() || formatarMensagemOferta(oferta, templatePadrao, undefined, Math.random);
   const destinos = Array.from(new Set(destinosBrutos.map((d) => d.trim()).filter(Boolean)));
   const base = {
     mensagem,
@@ -474,7 +480,7 @@ export async function dispararOfertaEmGrupos(
         ? mensagem
         : opcoes.mensagemCustom?.trim()
           ? mensagem.split(oferta.url_afiliado).join(urlCanal)
-          : formatarMensagemOferta(ofertaCanal, templatePadrao);
+          : formatarMensagemOferta(ofertaCanal, templatePadrao, undefined, Math.random);
     // Modo teste: registra como simulado e nao manda nada (WhatsApp ou outras redes; vale pro clique manual tambem)
     if (modoTeste) {
       db.prepare(

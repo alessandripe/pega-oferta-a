@@ -1,8 +1,34 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlignCenter, AlignLeft, AlignRight, ChevronLeft, ChevronRight, Heart, ImagePlus, Send, Trash2 } from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight, ChevronLeft, ChevronRight, Dices, Heart, ImagePlus, Send, Sparkles, Trash2 } from "lucide-react";
+import { PALETAS, PALETA_MINHA } from "@/lib/arte-variacao";
 import { botao, botaoForte, reais, type Acao, type Estado, type Layout, type Modelo } from "./comum";
+
+const NOMES_LAYOUT: Record<Layout, string> = {
+  cartao: "Cartão",
+  vitrine: "Vitrine",
+  etiqueta: "Etiqueta",
+  destaque: "Destaque",
+  compadre: "Compadre",
+};
+
+/** Arquivos da marca Cumpadi da Promo que vem com o sistema (public/marca/cumpadi). */
+const MARCA_CUMPADI = {
+  logo: "/marca/cumpadi/logo-fundo-claro.png",
+  logo_escuro: "/marca/cumpadi/logo-fundo-escuro.png",
+  mascotes: ["/marca/cumpadi/mascote-megafone.png", "/marca/cumpadi/mascote-celular.png", "/marca/cumpadi/mascote-joinha.png"],
+};
+
+async function arquivoParaDataUri(url: string): Promise<string> {
+  const blob = await (await fetch(url)).blob();
+  return new Promise((resolve, reject) => {
+    const leitor = new FileReader();
+    leitor.onload = () => resolve(String(leitor.result || ""));
+    leitor.onerror = () => reject(new Error("Falha ao ler o arquivo."));
+    leitor.readAsDataURL(blob);
+  });
+}
 
 const CORES = ["#b45309", "#e11d48", "#db2777", "#7c3aed", "#2563eb", "#0891b2", "#059669", "#0f0f0f"];
 
@@ -32,6 +58,34 @@ function Miniatura({ layout, cor, escuro }: { layout: Layout; cor: string; escur
         {linha("70%", texto, 2)}
         <span className="my-auto block h-4 w-[70%] -rotate-6 rounded-[3px]" style={{ background: cor }} />
         {linha("60%", texto, 3)}
+      </span>
+    );
+  }
+  if (layout === "destaque") {
+    return (
+      <span className="flex h-full w-full flex-col gap-1 px-2 py-3" style={{ background: fundo }}>
+        <span className="relative flex flex-1 items-center justify-center rounded-[6px] bg-white">
+          <span className="h-8 w-8 rounded-[4px] bg-[#d9d4cc]" />
+          <span className="absolute -right-1 -top-1 h-5 w-5 rotate-12 rounded-full" style={{ background: cor }} />
+        </span>
+        {linha("75%", texto, 2)}
+        {linha("50%", cor, 5)}
+        <span className="block h-2.5 rounded-full" style={{ background: escuro ? cor : "#1c1917" }} />
+      </span>
+    );
+  }
+  if (layout === "compadre") {
+    return (
+      <span className="flex h-full w-full flex-col gap-1 px-2 py-3" style={{ background: fundo }}>
+        <span className="flex flex-1 items-center justify-center rounded-[5px] bg-white">
+          <span className="h-7 w-7 rounded-[4px] bg-[#d9d4cc]" />
+        </span>
+        {linha("75%", texto, 2)}
+        <span className="flex items-center gap-1">
+          <span className="text-[13px] leading-none">🤠</span>
+          <span className="block h-3 flex-1 rounded-[3px]" style={{ background: cor }} />
+        </span>
+        <span className="block h-2.5 rounded-[3px]" style={{ background: escuro ? cor : "#1c1917" }} />
       </span>
     );
   }
@@ -66,7 +120,12 @@ export function AbaArte({
   const [previa, setPrevia] = useState("");
   const [gerando, setGerando] = useState(false);
   const [barras, setBarras] = useState(true);
+  const [formato, setFormato] = useState<"story" | "feed">("story");
+  const [sorteio, setSorteio] = useState(0);
+  const [saiu, setSaiu] = useState("");
+  const [carregandoMarca, setCarregandoMarca] = useState(false);
   const urlAtual = useRef("");
+  const variando = modelo.variar_layout || modelo.variar_cores;
   const exemplo = estado.exemplos[indice];
   const salvo = JSON.stringify(modelo) === JSON.stringify(estado.modelo);
   const instagram = estado.canais.find((c) => c.rede === "instagram");
@@ -84,9 +143,14 @@ export function AbaArte({
         const r = await fetch("/api/buffer/previa", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ modelo, oferta_id: exemplo?.id }),
+          body: JSON.stringify({ modelo, oferta_id: exemplo?.id, formato }),
         });
-        if (!r.ok) return;
+        if (!r.ok) {
+          const d = await r.json().catch(() => ({}));
+          if (d?.erro) avisar(d.erro);
+          return;
+        }
+        setSaiu(r.headers.get("X-Variacao") || "");
         const url = URL.createObjectURL(await r.blob());
         if (urlAtual.current) URL.revokeObjectURL(urlAtual.current);
         urlAtual.current = url;
@@ -96,16 +160,57 @@ export function AbaArte({
       }
     }, 500);
     return () => clearTimeout(t);
-  }, [modelo, exemplo?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modelo, exemplo?.id, formato, sorteio]);
 
-  function escolherLogo(arquivo: File | undefined) {
+  function lerImagem(arquivo: File | undefined, nome: string, depois: (dataUri: string) => void) {
     if (!arquivo) return;
-    if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(arquivo.type)) return avisar("Use um logo em PNG, JPG, WebP ou SVG.");
-    if (arquivo.size > 512 * 1024) return avisar("Logo grande demais (máximo 512 KB).");
+    if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(arquivo.type)) return avisar(`Use ${nome} em PNG, JPG, WebP ou SVG.`);
+    if (arquivo.size > 512 * 1024) return avisar(`Arquivo grande demais (máximo 512 KB).`);
     const leitor = new FileReader();
-    leitor.onload = () => mudar("logo", String(leitor.result || ""));
+    leitor.onload = () => depois(String(leitor.result || ""));
     leitor.readAsDataURL(arquivo);
   }
+
+  function escolherLogo(arquivo: File | undefined) {
+    lerImagem(arquivo, "um logo", (d) => mudar("logo", d));
+  }
+
+  /** Um clique: logo (claro e escuro), os 3 mascotes, as paletas da marca e a variacao ligada. */
+  async function usarMarcaCumpadi() {
+    setCarregandoMarca(true);
+    try {
+      const [logo, logoEscuro, ...mascotes] = await Promise.all(
+        [MARCA_CUMPADI.logo, MARCA_CUMPADI.logo_escuro, ...MARCA_CUMPADI.mascotes].map(arquivoParaDataUri)
+      );
+      setModelo({
+        ...modelo,
+        logo,
+        logo_escuro: logoEscuro,
+        mascotes,
+        logo_posicao: "centro",
+        logo_altura: 120,
+        cor: "#f28c1b",
+        variar_layout: true,
+        variar_cores: true,
+        paletas: PALETAS.map((p) => p.id),
+      });
+      avisar("Marca Cumpadi da Promo aplicada. Confira a prévia e clique em Salvar modelo.");
+    } catch {
+      avisar("Não consegui carregar os arquivos da marca.");
+    } finally {
+      setCarregandoMarca(false);
+    }
+  }
+
+  function alternarPaleta(id: string) {
+    const tem = modelo.paletas.includes(id);
+    if (tem && modelo.paletas.length === 1) return avisar("Deixe pelo menos uma paleta marcada.");
+    mudar("paletas", tem ? modelo.paletas.filter((p) => p !== id) : [...modelo.paletas, id]);
+  }
+
+  const [layoutSaiu, paletaSaiu] = saiu.split(";");
+  const nomePaletaSaiu = paletaSaiu === PALETA_MINHA ? "Minha cor" : PALETAS.find((p) => p.id === paletaSaiu)?.nome || "";
 
   const rotulo = "text-[13px] font-semibold text-tinta";
 
@@ -114,13 +219,30 @@ export function AbaArte({
       {/* CONTROLES */}
       <div className="caixa divide-y divide-linha">
         <div className="p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className={rotulo}>Marca pronta</h3>
+              <p className="text-xs text-tinta-3">Logo, mascote do compadre e as cores da Cumpadi da Promo, com a variação ligada.</p>
+            </div>
+            <button type="button" className={botaoForte} disabled={carregandoMarca} onClick={usarMarcaCumpadi}>
+              <Sparkles className="h-3.5 w-3.5" /> {carregandoMarca ? "Carregando..." : "Usar a marca Cumpadi da Promo"}
+            </button>
+          </div>
+        </div>
+
+        <div className="p-5">
           <h3 className={rotulo}>Modelo</h3>
-          <div role="radiogroup" aria-label="Modelo da arte" className="mt-3 grid grid-cols-3 gap-3">
+          <p className="text-xs text-tinta-3">
+            {modelo.variar_layout ? "A variação está ligada: cada post sorteia um destes modelos." : "Todos os posts saem com o modelo escolhido."}
+          </p>
+          <div role="radiogroup" aria-label="Modelo da arte" className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-5">
             {(
               [
-                ["cartao", "Cartão", "Foto num cartão, preço e chamada embaixo"],
-                ["vitrine", "Vitrine", "Foto grande e faixa colorida com o preço"],
-                ["etiqueta", "Etiqueta", "Preço numa etiqueta de loja inclinada"],
+                ["cartao", NOMES_LAYOUT.cartao, "Foto num cartão, preço e chamada embaixo"],
+                ["vitrine", NOMES_LAYOUT.vitrine, "Foto grande e faixa colorida com o preço"],
+                ["etiqueta", NOMES_LAYOUT.etiqueta, "Preço numa etiqueta de loja inclinada"],
+                ["destaque", NOMES_LAYOUT.destaque, "Foto grande com selo redondo do desconto"],
+                ["compadre", NOMES_LAYOUT.compadre, "O mascote apresenta o preço num balão (precisa de mascote)"],
               ] as const
             ).map(([id, nome, desc]) => (
               <button
@@ -191,6 +313,59 @@ export function AbaArte({
               <span className="num ml-1 text-xs text-tinta-3">{modelo.cor}</span>
             </div>
           </div>
+        </div>
+
+        <div className="space-y-4 p-5">
+          <div>
+            <h3 className={rotulo}>Variar a cada post</h3>
+            <p className="text-xs text-tinta-3">Para o feed e os stories não ficarem todos iguais.</p>
+          </div>
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-tinta">
+            <input type="checkbox" checked={modelo.variar_layout} onChange={(e) => mudar("variar_layout", e.target.checked)} className="accent-[var(--sec-redes-fg)]" />
+            Sortear o modelo
+          </label>
+          <label className="flex cursor-pointer items-center gap-2 text-sm text-tinta">
+            <input type="checkbox" checked={modelo.variar_cores} onChange={(e) => mudar("variar_cores", e.target.checked)} className="accent-[var(--sec-redes-fg)]" />
+            Sortear as cores entre as paletas marcadas
+          </label>
+          {modelo.variar_cores && (
+            <div className="flex flex-wrap gap-2">
+              {[...PALETAS.map((p) => ({ id: p.id, nome: p.nome, a: p.fundo, b: p.destaque, c: p.chamada })), {
+                id: PALETA_MINHA,
+                nome: "Minha cor",
+                a: modelo.tema === "escuro" ? "#141210" : "#f7f5f0",
+                b: modelo.cor,
+                c: modelo.tema === "escuro" ? modelo.cor : "#1c1917",
+              }].map((p) => {
+                const marcada = modelo.paletas.includes(p.id);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    aria-pressed={marcada}
+                    onClick={() => alternarPaleta(p.id)}
+                    className={`inline-flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold transition ${
+                      marcada ? "border-tinta bg-rebaixo text-tinta" : "border-linha text-tinta-3 opacity-60 hover:opacity-100"
+                    }`}
+                  >
+                    <span className="flex overflow-hidden rounded-full ring-1 ring-linha-forte">
+                      <span className="h-4 w-2.5" style={{ background: p.a }} />
+                      <span className="h-4 w-2.5" style={{ background: p.b }} />
+                      <span className="h-4 w-2.5" style={{ background: p.c }} />
+                    </span>
+                    {p.nome}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <label className="flex cursor-pointer items-start gap-2 border-t border-linha pt-4 text-sm text-tinta">
+            <input type="checkbox" checked={modelo.arte_nos_posts} onChange={(e) => mudar("arte_nos_posts", e.target.checked)} className="mt-1 accent-[var(--sec-redes-fg)]" />
+            <span>
+              Usar a arte também nos posts do Facebook, X, Threads e Bluesky
+              <span className="block text-xs text-tinta-3">Em vez da foto pura do produto, vai a arte do feed (foto + preço + sua marca).</span>
+            </span>
+          </label>
         </div>
 
         <div className="p-5">
@@ -266,6 +441,64 @@ export function AbaArte({
           )}
         </div>
 
+        <div className="grid gap-5 p-5 sm:grid-cols-2">
+          <div>
+            <h3 className={rotulo}>Logo para fundo escuro</h3>
+            <p className="text-xs text-tinta-3">Opcional. Entra nas cores de fundo escuro, no lugar do logo normal.</p>
+            <div className="mt-3 flex items-center gap-2">
+              {modelo.logo_escuro && (
+                <span className="grid h-12 w-20 place-items-center rounded-[10px] bg-[#111b21] p-1.5">
+                  <img src={modelo.logo_escuro} alt="Logo para fundo escuro" className="max-h-full max-w-full object-contain" />
+                </span>
+              )}
+              <label className={`${botao} cursor-pointer`}>
+                <ImagePlus className="h-3.5 w-3.5" /> {modelo.logo_escuro ? "Trocar" : "Enviar"}
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  className="sr-only"
+                  onChange={(e) => lerImagem(e.target.files?.[0], "um logo", (d) => mudar("logo_escuro", d))}
+                />
+              </label>
+              {modelo.logo_escuro && (
+                <button type="button" className={botao} onClick={() => mudar("logo_escuro", "")} aria-label="Tirar logo para fundo escuro">
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+          <div>
+            <h3 className={rotulo}>Mascote</h3>
+            <p className="text-xs text-tinta-3">Até 3 poses (PNG com fundo transparente). Aparecem no modelo Compadre.</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {modelo.mascotes.map((m, i) => (
+                <span key={i} className="relative grid h-14 w-14 place-items-center rounded-[10px] bg-rebaixo p-1">
+                  <img src={m} alt={`Mascote ${i + 1}`} className="max-h-full max-w-full object-contain" />
+                  <button
+                    type="button"
+                    onClick={() => mudar("mascotes", modelo.mascotes.filter((_, j) => j !== i))}
+                    className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-tinta text-[10px] text-superficie"
+                    aria-label={`Tirar mascote ${i + 1}`}
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+              {modelo.mascotes.length < 3 && (
+                <label className={`${botao} cursor-pointer`}>
+                  <ImagePlus className="h-3.5 w-3.5" /> Enviar
+                  <input
+                    type="file"
+                    accept="image/png,image/webp,image/svg+xml,image/jpeg"
+                    className="sr-only"
+                    onChange={(e) => lerImagem(e.target.files?.[0], "o mascote", (d) => mudar("mascotes", [...modelo.mascotes, d].slice(0, 3)))}
+                  />
+                </label>
+              )}
+            </div>
+          </div>
+        </div>
+
         <div className="grid gap-4 p-5 sm:grid-cols-3">
           <label className="block">
             <span className={rotulo}>@ do perfil</span>
@@ -285,7 +518,7 @@ export function AbaArte({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 p-5">
-          <span className="text-xs text-tinta-3">{salvo ? "Os próximos stories saem assim." : "Mudanças ainda não salvas."}</span>
+          <span className="text-xs text-tinta-3">{salvo ? "Os próximos posts saem assim." : "Mudanças ainda não salvas."}</span>
           <span className="flex gap-2">
             {!salvo && (
               <button type="button" className={botao} onClick={() => setModelo(estado.modelo)}>
@@ -296,7 +529,7 @@ export function AbaArte({
               type="button"
               className={botaoForte}
               disabled={!!ocupado || salvo}
-              onClick={() => acao("salvar_modelo", { modelo }, "Modelo salvo. Os próximos stories saem assim.")}
+              onClick={() => acao("salvar_modelo", { modelo }, "Modelo salvo. Os próximos posts saem assim.")}
             >
               {salvo ? "Modelo salvo" : ocupado === "salvar_modelo" ? "Salvando..." : "Salvar modelo"}
             </button>
@@ -307,18 +540,49 @@ export function AbaArte({
       {/* CELULAR */}
       <div className="lg:sticky lg:top-6 lg:self-start">
         <div className="mx-auto w-full max-w-[300px]">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div role="radiogroup" aria-label="Formato" className="inline-flex gap-1 rounded-[12px] bg-rebaixo p-1">
+              {(
+                [
+                  ["story", "Story"],
+                  ["feed", "Feed"],
+                ] as const
+              ).map(([f, nome]) => (
+                <button
+                  key={f}
+                  type="button"
+                  role="radio"
+                  aria-checked={formato === f}
+                  onClick={() => setFormato(f)}
+                  className={`h-8 rounded-[9px] px-3 text-xs font-semibold transition ${formato === f ? "bg-superficie text-tinta shadow-sm" : "text-tinta-3 hover:text-tinta"}`}
+                >
+                  {nome}
+                </button>
+              ))}
+            </div>
+            {variando && (
+              <button type="button" className={botao} onClick={() => setSorteio((n) => n + 1)} disabled={gerando}>
+                <Dices className="h-3.5 w-3.5" /> Sortear outra
+              </button>
+            )}
+          </div>
+          {variando && layoutSaiu && (
+            <p className="mb-2 text-center text-[11px] text-tinta-3">
+              {`Saiu: ${NOMES_LAYOUT[layoutSaiu as Layout] || layoutSaiu}${nomePaletaSaiu ? ` · ${nomePaletaSaiu}` : ""}`}
+            </p>
+          )}
           <div className="relative aspect-[9/19.5] overflow-hidden rounded-[46px] bg-[#0f0f0f] p-[9px] shadow-[0_30px_60px_-24px_rgba(0,0,0,0.55)]">
             <div className="relative h-full w-full overflow-hidden rounded-[38px] bg-[#1c1917]">
               {previa ? (
                 <img
                   src={previa}
-                  alt="Prévia do story"
+                  alt="Prévia da arte"
                   className={`absolute inset-x-0 top-1/2 w-full -translate-y-1/2 transition-opacity duration-300 ${gerando ? "opacity-70" : "opacity-100"}`}
                 />
               ) : (
                 <span className="grid h-full place-items-center text-xs text-white/60">Gerando prévia...</span>
               )}
-              {barras && previa && (
+              {barras && previa && formato === "story" && (
                 <>
                   <div className="absolute inset-x-0 top-0 bg-gradient-to-b from-black/40 to-transparent px-3.5 pb-8 pt-9">
                     <div className="flex gap-1">
