@@ -11,8 +11,8 @@ android {
         minSdk 24
         targetSdk 34
         // Suba os dois a cada versao nova do app (o Android so atualiza se versionCode aumentar)
-        versionCode 1
-        versionName "1.0"
+        versionCode 2
+        versionName "1.1"
     }
 
     buildTypes {

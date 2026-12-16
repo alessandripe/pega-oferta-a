@@ -58,6 +58,8 @@ public class MainActivity extends Activity {
     private static final String CHAVE_ENDERECO = "endereco";
     private static final String ACAO_TROCAR = "br.com.cumpadidapromo.painel.TROCAR_ENDERECO";
     private static final int PEDIDO_ARQUIVO = 10;
+    /** Endereco do servidor 24h (VPS), ja preenchido na primeira vez. Pode ser trocado na tela de endereco. */
+    private static final String ENDERECO_PADRAO = "https://35-209-90-86.sslip.io";
 
     private static final int VERDE = Color.parseColor("#1E6B3A");
     private static final int LARANJA = Color.parseColor("#F28C1E");
@@ -138,8 +140,7 @@ public class MainActivity extends Activity {
         caixa.addView(titulo);
 
         TextView explica = texto(
-                "Digite o endereço do seu painel. É o mesmo que você abre no navegador, "
-                        + "por exemplo painel.cumpadidapromo.com.br.", 15, false);
+                "Confira o endereço do seu painel e toque em Conectar. É o mesmo que você abre no navegador.", 15, false);
         explica.setAlpha(0.9f);
         caixa.addView(explica);
 
@@ -153,7 +154,7 @@ public class MainActivity extends Activity {
         campo.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         campo.setPadding(dp(16), dp(14), dp(16), dp(14));
         campo.setBackground(fundoArredondado(CREME));
-        if (atual != null) campo.setText(atual);
+        campo.setText(atual != null ? atual : ENDERECO_PADRAO);
         LinearLayout.LayoutParams lpCampo = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lpCampo.topMargin = dp(24);
