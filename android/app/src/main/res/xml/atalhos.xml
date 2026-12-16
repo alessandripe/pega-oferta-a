@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="trocar_endereco"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/trocar_endereco"
+        android:shortcutLongLabel="@string/trocar_endereco_longo">
+        <intent
+            android:action="br.com.cumpadidapromo.painel.TROCAR_ENDERECO"
+            android:targetPackage="br.com.cumpadidapromo.painel"
+            android:targetClass="br.com.cumpadidapromo.painel.MainActivity" />
+    </shortcut>
+</shortcuts>

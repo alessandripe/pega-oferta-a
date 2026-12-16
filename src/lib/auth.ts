@@ -2,13 +2,19 @@ import crypto from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { gerarId, getDb, salvarConfigOperacao } from "./db";
 
+/** dono: quem instalou (gerencia pessoas e pode resetar). membro: opera o painel normalmente. */
+export type Papel = "dono" | "membro";
+
 export interface Usuario {
   id: string;
   nome: string;
   operacao: string;
   email: string;
+  papel: Papel;
   criado_em: string;
 }
+
+const CAMPOS_USUARIO = "id, nome, operacao, email, papel, criado_em";
 
 export const COOKIE_NOME = "po_sessao";
 let authInit = false;
@@ -40,6 +46,17 @@ export function getDbAuth() {
         criado_em TEXT NOT NULL
       );
     `);
+    // Varios usuarios: coluna de papel (bancos antigos nao tinham). A conta mais antiga vira a dona.
+    const colunas = db.prepare("PRAGMA table_info(usuarios)").all() as Array<{ name: string }>;
+    if (!colunas.some((c) => c.name === "papel")) {
+      db.exec("ALTER TABLE usuarios ADD COLUMN papel TEXT NOT NULL DEFAULT 'membro'");
+    }
+    const temDono = db.prepare("SELECT 1 FROM usuarios WHERE papel = 'dono' LIMIT 1").get();
+    if (!temDono) {
+      db.prepare(
+        "UPDATE usuarios SET papel = 'dono' WHERE id = (SELECT id FROM usuarios ORDER BY criado_em ASC LIMIT 1)"
+      ).run();
+    }
     authInit = true;
   }
   return db;
@@ -150,11 +167,51 @@ export function criarContaInicial(dados: {
   const criadoEm = new Date().toISOString();
 
   db.prepare(
-    "INSERT INTO usuarios (id, nome, operacao, email, senha_hash, criado_em) VALUES (?, ?, ?, ?, ?, ?)"
+    "INSERT INTO usuarios (id, nome, operacao, email, senha_hash, papel, criado_em) VALUES (?, ?, ?, ?, ?, 'dono', ?)"
   ).run(id, nome, operacao, email, hashSenha(dados.senha), criadoEm);
 
   salvarConfigOperacao({ nome_vitrine: operacao });
-  return { id, nome, operacao, email, criado_em: criadoEm };
+  return { id, nome, operacao, email, papel: "dono", criado_em: criadoEm };
+}
+
+/** Lista quem tem acesso ao painel (dono primeiro). */
+export function listarUsuarios(): Usuario[] {
+  return getDbAuth()
+    .prepare(`SELECT ${CAMPOS_USUARIO} FROM usuarios ORDER BY papel = 'dono' DESC, criado_em ASC`)
+    .all() as unknown as Usuario[];
+}
+
+/** Dono adiciona outra pessoa ao painel. Erro se o e-mail ja existe. */
+export function adicionarUsuario(dados: { nome: string; email: string; senha: string }): Usuario {
+  const db = getDbAuth();
+  const email = dados.email.trim().toLowerCase();
+  const existe = db.prepare("SELECT 1 FROM usuarios WHERE email = ? LIMIT 1").get(email);
+  if (existe) throw new Error("E-mail já cadastrado.");
+  const dono = db
+    .prepare("SELECT operacao FROM usuarios WHERE papel = 'dono' LIMIT 1")
+    .get() as { operacao: string } | undefined;
+  const id = gerarId("usr");
+  const nome = dados.nome.trim() || email.split("@")[0];
+  const operacao = dono?.operacao || "Pega Oferta";
+  const criadoEm = new Date().toISOString();
+  db.prepare(
+    "INSERT INTO usuarios (id, nome, operacao, email, senha_hash, papel, criado_em) VALUES (?, ?, ?, ?, ?, 'membro', ?)"
+  ).run(id, nome, operacao, email, hashSenha(dados.senha), criadoEm);
+  return { id, nome, operacao, email, papel: "membro", criado_em: criadoEm };
+}
+
+/** Remove um membro. A conta dona nao pode ser removida por aqui. A sessao dele cai na hora. */
+export function removerUsuario(id: string): boolean {
+  const r = getDbAuth().prepare("DELETE FROM usuarios WHERE id = ? AND papel = 'membro'").run(id);
+  return Number(r.changes) > 0;
+}
+
+/** Dono define uma senha nova para um membro (ex.: ele esqueceu). As sessoes antigas dele caem. */
+export function redefinirSenhaMembro(id: string, novaSenha: string): boolean {
+  const r = getDbAuth()
+    .prepare("UPDATE usuarios SET senha_hash = ? WHERE id = ? AND papel = 'membro'")
+    .run(hashSenha(novaSenha), id);
+  return Number(r.changes) > 0;
 }
 
 export function autenticarUsuario(email: string, senha: string): Usuario | null {
@@ -178,6 +235,7 @@ export function autenticarUsuario(email: string, senha: string): Usuario | null 
     nome: row.nome,
     operacao: row.operacao,
     email: row.email,
+    papel: row.papel,
     criado_em: row.criado_em,
   };
 }
@@ -188,7 +246,7 @@ export function atualizarPerfilUsuario(
 ): Usuario | null {
   const db = getDbAuth();
   const atual = db
-    .prepare("SELECT id, nome, operacao, email, criado_em FROM usuarios WHERE id = ? LIMIT 1")
+    .prepare(`SELECT ${CAMPOS_USUARIO} FROM usuarios WHERE id = ? LIMIT 1`)
     .get(userId) as Usuario | undefined;
   if (!atual) return null;
 
@@ -202,8 +260,12 @@ export function atualizarPerfilUsuario(
     email,
     userId
   );
-  salvarConfigOperacao({ nome_vitrine: operacao });
-  return { ...atual, nome, operacao, email };
+  // O nome da operacao e da vitrine so muda pela conta dona (um membro editando o proprio perfil nao renomeia o canal)
+  if (atual.papel === "dono") {
+    getDbAuth().prepare("UPDATE usuarios SET operacao = ?").run(operacao);
+    salvarConfigOperacao({ nome_vitrine: operacao });
+  }
+  return { ...atual, nome, operacao: atual.papel === "dono" ? operacao : atual.operacao, email };
 }
 
 export function atualizarSenhaUsuario(userId: string, senhaAtual: string, novaSenha: string): boolean {
@@ -265,7 +327,7 @@ export function usuarioPorCookie(valor: string | null | undefined): Usuario | nu
   if (!uid) return null;
   const db = getDbAuth();
   const row = db
-    .prepare("SELECT id, nome, operacao, email, criado_em FROM usuarios WHERE id = ? LIMIT 1")
+    .prepare(`SELECT ${CAMPOS_USUARIO} FROM usuarios WHERE id = ? LIMIT 1`)
     .get(uid) as Usuario | undefined;
   return row || null;
 }
