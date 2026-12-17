@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ShopeeApiCard } from "@/components/shopee-api-card";
+import { MlApiCard } from "@/components/ml-api-card";
 import { MercadoLivreFoto } from "@/components/mercado-livre-foto";
 import { PageHeader } from "@/components/ui/page-header";
 import { Gaveta } from "@/components/ui/gaveta";
@@ -254,6 +255,16 @@ export default function MarcasPage() {
   useEffect(() => {
     carregar();
   }, [carregar]);
+
+  // Volta da conexao com o ML (?ml_api=...) ou link da tela Postar link (?loja=...): abre a loja certa
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const loja = p.get("ml_api") ? "mercadolivre" : p.get("loja");
+    if (loja && /^(mercadolivre|shopee)$/.test(loja)) {
+      setLojaFocada(loja);
+      setGavetaEditar(true);
+    }
+  }, []);
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
@@ -684,6 +695,7 @@ export default function MarcasPage() {
                   className="campo font-mono"
                 />
                 <MercadoLivreFoto />
+                <MlApiCard />
               </div>
             )}
             {(lojaFocada === "todas" || lojaFocada === "shopee") && (

@@ -11,6 +11,7 @@ import type { Marca } from "./db";
 import { extrairMetadadosUrl } from "./scraper-og";
 import { dadosProdutoShopee, finalizarLinkAfiliado } from "./shopee-api";
 import { extrairDadosProdutoMercadoLivre } from "./mercado-livre";
+import { dadosProdutoMlApi } from "./ml-api";
 import { extrairPrecos } from "./preco";
 import { tituloDoLink } from "./titulo-link";
 import {
@@ -290,7 +291,10 @@ export async function parsearTextoOferta(
   const usarPrecoDaPagina = !exigirFotoDaLoja && preco <= 0;
   // A pagina nao entregou a foto (ou o preco): Mercado Livre pelo Chrome logado, Shopee pela API de afiliados
   if (urlExpandida && (!meta.imagemUrl || (usarPrecoDaPagina && !meta.precoAtual))) {
-    const ml = await extrairDadosProdutoMercadoLivre(urlExpandida).catch(() => null);
+    // API oficial do ML (app conectado em Contas de Afiliado) e, se nao der, o Chrome logado
+    const ml =
+      (await dadosProdutoMlApi(urlExpandida).catch(() => null)) ||
+      (await extrairDadosProdutoMercadoLivre(urlExpandida).catch(() => null));
     if (ml) {
       meta.imagemUrl ||= ml.foto;
       meta.tituloPagina ||= ml.titulo;

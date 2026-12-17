@@ -67,3 +67,21 @@ test("link de foto colado", () => {
   assert.equal(fotoDigitada("  "), "");
   assert.equal(fotoDigitada(undefined), "");
 });
+
+import { idsMercadoLivre } from "../src/lib/titulo-link.ts";
+
+test("IDs do Mercado Livre no link (para a API oficial)", () => {
+  assert.deepEqual(
+    idsMercadoLivre("https://www.mercadolivre.com.br/perfume-manasik/p/MLB45450383?matt_word=mozylla&matt_tool=45995142"),
+    { produto: "MLB45450383", item: "" }
+  );
+  assert.deepEqual(
+    idsMercadoLivre("https://www.mercadolivre.com.br/perfume/p/MLB45450383?pdp_filters=item_id:MLB111&wid=MLB4123456789"),
+    { produto: "MLB45450383", item: "MLB4123456789" }
+  );
+  assert.deepEqual(
+    idsMercadoLivre("https://produto.mercadolivre.com.br/MLB-1234567890-fone-bluetooth-_JM"),
+    { produto: "", item: "MLB1234567890" }
+  );
+  assert.deepEqual(idsMercadoLivre("https://shopee.com.br/x-i.1.2"), { produto: "", item: "" });
+});
