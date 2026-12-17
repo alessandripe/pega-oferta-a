@@ -21,3 +21,43 @@ test("preco da pagina do Mercado Livre (fracao + centavos)", () => {
   assert.equal(precoDasPartesML("2.499", "9"), 2499.9);
   assert.equal(precoDasPartesML("", "50"), 0);
 });
+
+import { ehTituloGenerico, fotoDigitada, tituloDoLink } from "../src/lib/titulo-link.ts";
+
+test("titulo que e so o nome da loja nao vira nome do produto", () => {
+  assert.equal(ehTituloGenerico("Mercado Libre"), true);
+  assert.equal(ehTituloGenerico("Mercado Livre"), true);
+  assert.equal(ehTituloGenerico("Mercado Livre Brasil"), true);
+  assert.equal(ehTituloGenerico("Amazon.com.br"), true);
+  assert.equal(ehTituloGenerico(""), true);
+  assert.equal(ehTituloGenerico("Perfume Manasik Lilac 100ml"), false);
+  assert.equal(ehTituloGenerico("Opsis Relogio Digital"), false);
+});
+
+test("nome do produto tirado do link", () => {
+  assert.equal(
+    tituloDoLink(
+      "https://www.mercadolivre.com.br/perfume-manasik-lilac-100ml-eau-de-parfum-feminino/p/MLB45450383?matt_word=mozylla&matt_tool=45995142"
+    ),
+    "Perfume Manasik Lilac 100ml Eau de Parfum Feminino"
+  );
+  assert.equal(
+    tituloDoLink("https://produto.mercadolivre.com.br/MLB-1234567890-fone-bluetooth-jbl-tune-520bt-_JM"),
+    "Fone Bluetooth Jbl Tune 520bt"
+  );
+  assert.equal(
+    tituloDoLink("https://www.amazon.com.br/Echo-Dot-5a-geracao/dp/B09B8XVSDP?tag=x-20"),
+    "Echo Dot 5a Geracao"
+  );
+  assert.equal(tituloDoLink("https://www.mercadolivre.com.br/p/MLB45450383"), "");
+  assert.equal(tituloDoLink("https://www.amazon.com.br/dp/B09B8XVSDP"), "");
+  assert.equal(tituloDoLink("nao e link"), "");
+});
+
+test("link de foto colado", () => {
+  assert.equal(fotoDigitada("https://http2.mlstatic.com/D_NQ_NP_123-O.webp"), "https://http2.mlstatic.com/D_NQ_NP_123-O.webp");
+  assert.equal(fotoDigitada("http://exemplo.com/a.jpg"), "");
+  assert.equal(fotoDigitada("javascript:alert(1)"), "");
+  assert.equal(fotoDigitada("  "), "");
+  assert.equal(fotoDigitada(undefined), "");
+});
