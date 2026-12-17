@@ -2,6 +2,7 @@ import { ehPaginaDeProduto } from "./afiliado";
 import { gerarId } from "./db";
 import { fetchSeguro } from "./rede-segura";
 import { getDbV3 } from "./db-v3";
+import { ehTituloGenerico } from "./titulo-link";
 
 export interface MetadadosProduto {
   imagemUrl: string;
@@ -144,6 +145,14 @@ function paginaDoProdutoAliExpress(urlStr: string): string {
  * Le foto, titulo e preco da pagina. Com `exigirProduto`, so aceita a foto se a pagina final
  * (depois dos redirecionamentos) for de um produto: home, busca ou erro da loja trazem logo/banner.
  */
+function caminhoDoLink(url: string): string {
+  try {
+    return new URL(url).pathname;
+  } catch {
+    return "";
+  }
+}
+
 export async function extrairMetadadosUrl(urlStr: string, exigirProduto = false): Promise<MetadadosProduto> {
   if (!urlStr || !/^https?:\/\//i.test(urlStr)) {
     return { imagemUrl: "", tituloPagina: "", precoAtual: 0, precoAntigo: 0 };
@@ -164,6 +173,11 @@ export async function extrairMetadadosUrl(urlStr: string, exigirProduto = false)
 
     if (!res.ok) return { imagemUrl: "", tituloPagina: "", precoAtual: 0, precoAntigo: 0 };
     const pagina = res.url || urlStr;
+    // Pediu um produto e a loja mandou para verificacao/login/captcha (comum em servidor de datacenter):
+    // o que tiver nessa pagina (titulo "Mercado Libre", logo, precos soltos) nao e do produto
+    if (/account-verification|captcha|\/login|\/gz\/|validate|challenge/i.test(caminhoDoLink(pagina))) {
+      return { imagemUrl: "", tituloPagina: "", precoAtual: 0, precoAntigo: 0 };
+    }
     const documento = await res.text();
     const html = documento.slice(0, 180_000);
 
@@ -189,6 +203,10 @@ export async function extrairMetadadosUrl(urlStr: string, exigirProduto = false)
           .replace(/\s*\|\s*Mercado Livre.*$/i, "")
           .replace(/\s*\|\s*Shopee.*$/i, "")
           .trim();
+        // So o nome da loja ("Mercado Libre") ou de uma pagina de bloqueio: a loja nao entregou o produto
+        if (ehTituloGenerico(tituloPagina)) {
+          return { imagemUrl: "", tituloPagina: "", precoAtual: 0, precoAntigo: 0 };
+        }
         break;
       }
     }

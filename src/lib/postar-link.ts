@@ -9,12 +9,15 @@ import { registrarPrecoHistorico } from "./db-v3";
 import { formatarMensagemOferta, parsearTextoOferta, type OfertaParseada } from "./parser";
 import { lerPrecoDigitado } from "./preco";
 import { registrarCupomAutomatico } from "./scraper-og";
+import { fotoDigitada } from "./titulo-link";
 
 export interface AjustesPostagem {
   titulo?: string;
   preco?: number | null;
   preco_antigo?: number | null;
   cupom?: string;
+  /** Link da foto colado pela pessoa (ou lido pelo atalho na pagina da loja). Vazio = fica a da pagina. */
+  imagem_url?: string;
 }
 
 const estado = globalThis as typeof globalThis & {
@@ -42,6 +45,8 @@ export function aplicarAjustes(base: OfertaParseada, ajustes: AjustesPostagem | 
     if (typeof ajustes.titulo === "string" && ajustes.titulo.trim()) o.titulo = ajustes.titulo.trim().slice(0, 200);
     if ("preco" in ajustes) o.preco = lerPrecoDigitado(ajustes.preco) ?? 0;
     if ("preco_antigo" in ajustes) o.preco_antigo = lerPrecoDigitado(ajustes.preco_antigo);
+    const foto = fotoDigitada(ajustes.imagem_url);
+    if (foto) o.imagem_url = foto;
     if (typeof ajustes.cupom === "string") {
       o.cupom = ajustes.cupom
         .trim()

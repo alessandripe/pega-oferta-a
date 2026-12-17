@@ -22,7 +22,11 @@ interface Campos {
   preco: string;
   preco_antigo: string;
   cupom: string;
+  /** Link da foto (opcional): colado pela pessoa ou lido pelo atalho na pagina da loja. */
+  foto: string;
 }
+
+const CAMPOS_VAZIOS: Campos = { titulo: "", preco: "", preco_antigo: "", cupom: "", foto: "" };
 
 type Aviso = {
   tipo: "ok" | "alerta" | "erro";
@@ -67,7 +71,7 @@ function MensagemWhats({ texto }: { texto: string }) {
 export default function PostarLinkPage() {
   const [texto, setTexto] = useState("");
   const [previa, setPrevia] = useState<Previa | null>(null);
-  const [campos, setCampos] = useState<Campos>({ titulo: "", preco: "", preco_antigo: "", cupom: "" });
+  const [campos, setCampos] = useState<Campos>(CAMPOS_VAZIOS);
   const [editou, setEditou] = useState(false);
   const [bloqueio, setBloqueio] = useState<string | null>(null);
   const [duplicada, setDuplicada] = useState(false);
@@ -78,17 +82,25 @@ export default function PostarLinkPage() {
   const [copiadoFavorito, setCopiadoFavorito] = useState(false);
   const pedidoAtual = useRef(0);
   const favoritoRef = useRef<HTMLAnchorElement>(null);
+  /** Dados que o atalho leu na pagina da loja: vao junto na primeira leitura do link. */
+  const preenchidoAtalho = useRef(false);
 
   const ajustes = useCallback(
     () =>
       editou
-        ? { titulo: campos.titulo, preco: campos.preco, preco_antigo: campos.preco_antigo, cupom: campos.cupom }
+        ? {
+            titulo: campos.titulo,
+            preco: campos.preco,
+            preco_antigo: campos.preco_antigo,
+            cupom: campos.cupom,
+            imagem_url: campos.foto,
+          }
         : undefined,
     [editou, campos]
   );
 
   const carregarPrevia = useCallback(
-    async (txt: string, comAjustes?: ReturnType<typeof ajustes>) => {
+    async (txt: string, comAjustes?: ReturnType<typeof ajustes>, preencherVazios = false) => {
       if (!txt.trim()) return;
       const meu = ++pedidoAtual.current;
       setLendo(true);
@@ -113,13 +125,24 @@ export default function PostarLinkPage() {
         setPrevia(d.parseada);
         setBloqueio(d.bloqueio || null);
         setDuplicada(Boolean(d.duplicada));
+        const doServidor: Campos = {
+          titulo: d.parseada.titulo === "Oferta sem titulo" ? "" : d.parseada.titulo,
+          preco: precoParaCampo(d.parseada.preco),
+          preco_antigo: precoParaCampo(d.parseada.preco_antigo),
+          cupom: d.parseada.cupom || "",
+          foto: "",
+        };
         if (!comAjustes) {
-          setCampos({
-            titulo: d.parseada.titulo === "Oferta sem titulo" ? "" : d.parseada.titulo,
-            preco: precoParaCampo(d.parseada.preco),
-            preco_antigo: precoParaCampo(d.parseada.preco_antigo),
-            cupom: d.parseada.cupom || "",
-          });
+          setCampos(doServidor);
+        } else if (preencherVazios) {
+          // Veio do atalho: completa o que o atalho nao trouxe com o que o servidor achou
+          setCampos((c) => ({
+            titulo: c.titulo || doServidor.titulo,
+            preco: c.preco || doServidor.preco,
+            preco_antigo: c.preco_antigo || doServidor.preco_antigo,
+            cupom: c.cupom || doServidor.cupom,
+            foto: c.foto,
+          }));
         }
       } catch {
         if (meu === pedidoAtual.current) setAviso({ tipo: "erro", texto: "Sem conexão com o painel." });
@@ -131,15 +154,24 @@ export default function PostarLinkPage() {
   );
 
   // Link novo: le a pagina sozinho (sem precisar clicar)
+  const ajustesAtuais = useRef(ajustes);
+  ajustesAtuais.current = ajustes;
   useEffect(() => {
     if (!temLink(texto)) return;
-    const t = window.setTimeout(() => carregarPrevia(texto), 500);
+    const t = window.setTimeout(() => {
+      if (preenchidoAtalho.current) {
+        preenchidoAtalho.current = false;
+        carregarPrevia(texto, ajustesAtuais.current(), true);
+      } else {
+        carregarPrevia(texto);
+      }
+    }, 500);
     return () => window.clearTimeout(t);
   }, [texto, carregarPrevia]);
 
   // Mexeu no titulo/preco/cupom: refaz a mensagem (a pagina ja esta guardada no servidor, e rapido)
   useEffect(() => {
-    if (!editou || !texto.trim()) return;
+    if (!editou || !texto.trim() || preenchidoAtalho.current) return;
     const t = window.setTimeout(() => carregarPrevia(texto, ajustes()), 400);
     return () => window.clearTimeout(t);
   }, [campos, editou, texto, carregarPrevia, ajustes]);
@@ -147,7 +179,15 @@ export default function PostarLinkPage() {
   // Favorito "Postar no Cumpadi": abre esta tela com o link da pagina que esta aberta
   const codigoFavorito = useCallback(() => {
     const painel = typeof window === "undefined" ? "" : window.location.origin;
-    return `javascript:(function(){window.open('${painel}/postar?colar='+encodeURIComponent(location.href),'_blank');})();`;
+    // Le nome, foto e preco na propria pagina (no navegador da pessoa, onde a loja abre normal)
+    return (
+      "javascript:(function(){var q=function(s){var e=document.querySelector(s);return e?String(e.content||e.textContent||'').trim().slice(0,600):''};" +
+      "var p=new URLSearchParams();p.set('colar',location.href);" +
+      "p.set('titulo',q('h1')||q('meta[property=\\'og:title\\']'));" +
+      "p.set('foto',q('meta[property=\\'og:image\\']'));" +
+      "p.set('preco',q('meta[itemprop=\\'price\\']'));" +
+      `window.open('${painel}/postar?'+p.toString(),'_blank');})();`
+    );
   }, []);
 
   useEffect(() => {
@@ -156,6 +196,19 @@ export default function PostarLinkPage() {
     const params = new URLSearchParams(window.location.search);
     const colar = params.get("colar");
     if (colar) {
+      const titulo = (params.get("titulo") || "").replace(/\s+/g, " ").trim().slice(0, 200);
+      const foto = (params.get("foto") || "").trim();
+      const precoLido = Number((params.get("preco") || "").replace(",", "."));
+      if (titulo || /^https:\/\//i.test(foto) || precoLido > 0) {
+        setCampos({
+          ...CAMPOS_VAZIOS,
+          titulo,
+          foto: /^https:\/\//i.test(foto) ? foto : "",
+          preco: precoLido > 0 ? precoParaCampo(precoLido) : "",
+        });
+        setEditou(true);
+        preenchidoAtalho.current = true;
+      }
       setTexto(colar.slice(0, 4000));
       window.history.replaceState(null, "", window.location.pathname);
     }
@@ -183,7 +236,7 @@ export default function PostarLinkPage() {
     pedidoAtual.current++;
     setTexto("");
     setPrevia(null);
-    setCampos({ titulo: "", preco: "", preco_antigo: "", cupom: "" });
+    setCampos(CAMPOS_VAZIOS);
     setEditou(false);
     setBloqueio(null);
     setDuplicada(false);
@@ -413,9 +466,33 @@ export default function PostarLinkPage() {
                   className="campo font-mono uppercase"
                 />
               </div>
+              <div>
+                <label htmlFor="pl-foto" className="mb-1 block text-xs font-semibold text-tinta-2">
+                  Foto (opcional)
+                </label>
+                <input
+                  id="pl-foto"
+                  inputMode="url"
+                  value={campos.foto}
+                  onChange={(e) => mudarCampo("foto", e.target.value)}
+                  placeholder={
+                    previa?.imagem_url && !campos.foto
+                      ? "Já peguei a foto da página. Cole outro link só se quiser trocar."
+                      : "Botão direito na foto > Copiar endereço da imagem, e cole aqui"
+                  }
+                  className="campo text-xs"
+                />
+              </div>
               {previa && !lendo && previa.preco <= 0 && (
                 <p className="text-xs text-alerta">
                   Não achei o preço na página. Digite o preço acima para ele aparecer no post.
+                </p>
+              )}
+              {previa && !lendo && ehMl && (!previa.imagem_url || previa.preco <= 0) && (
+                <p className="text-xs leading-relaxed text-tinta-2">
+                  O Mercado Livre não deixa o servidor abrir a página do produto, então o nome veio do próprio link.
+                  Para puxar foto e preço sozinho, abra o produto no seu navegador e clique no atalho{" "}
+                  <strong>Postar no Cumpadi</strong> (aqui embaixo).
                 </p>
               )}
             </div>
@@ -428,7 +505,8 @@ export default function PostarLinkPage() {
             </p>
             <p className="mt-1 text-xs leading-relaxed text-tinta-2">
               Arraste o botão abaixo para a barra de favoritos do Chrome. Depois, na página de qualquer produto, é só
-              clicar nele que esta tela abre com o link já colado.
+              clicar nele que esta tela abre com o link, o nome, a foto e o preço já preenchidos. Se você já tinha o
+              atalho antigo, arraste de novo para trocar pelo novo.
             </p>
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <a

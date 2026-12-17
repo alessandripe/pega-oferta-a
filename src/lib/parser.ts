@@ -12,6 +12,7 @@ import { extrairMetadadosUrl } from "./scraper-og";
 import { finalizarLinkAfiliado, fotoProdutoShopee } from "./shopee-api";
 import { extrairDadosProdutoMercadoLivre } from "./mercado-livre";
 import { extrairPrecos } from "./preco";
+import { tituloDoLink } from "./titulo-link";
 import {
   ABERTURAS_MSG,
   FECHOS_MSG,
@@ -307,7 +308,14 @@ export async function parsearTextoOferta(
   }
   const cupom = extrairCupom(textoBruto);
   const tituloExtraido = extrairTitulo(textoBruto);
-  const titulo = tituloExtraido === "Oferta sem titulo" && meta.tituloPagina ? meta.tituloPagina.slice(0, 140) : tituloExtraido;
+  // Sem nome no texto: o da pagina; se a loja nao entregou a pagina, o nome escrito no proprio link
+  const tituloDoLinkLido = tituloExtraido === "Oferta sem titulo" && !meta.tituloPagina ? tituloDoLink(urlExpandida) : "";
+  const titulo =
+    tituloExtraido !== "Oferta sem titulo"
+      ? tituloExtraido
+      : meta.tituloPagina
+        ? meta.tituloPagina.slice(0, 140)
+        : tituloDoLinkLido || tituloExtraido;
 
   const conv = urlExpandida
     ? await finalizarLinkAfiliado(converterLinkAfiliado(urlExpandida, marca), urlExpandida)
