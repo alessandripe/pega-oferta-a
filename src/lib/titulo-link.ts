@@ -14,7 +14,7 @@ export function ehTituloGenerico(titulo: string): boolean {
     .replace(/\s+/g, " ")
     .trim();
   if (!t) return true;
-  return /^(mercado (livre|libre)( brasil)?( com br)?|mercadolivre( com br)?|mercadolibre|amazon( com)?( br| com br)?|shopee( brasil)?|magalu|magazine luiza|aliexpress|loja|pagina nao encontrada|ops( .*)?|access denied|acesso negado|just a moment.*|attention required.*|verificacao.*|captcha|robot check|um momento.*)$/i.test(
+  return /^(mercado (livre|libre)( brasil)?( com br)?|mercadolivre( com br)?|mercadolibre|amazon( com)?( br| com br)?|shopee( brasil)?( .*)?|magalu|magazine luiza|aliexpress|loja|pagina nao encontrada|ops( .*)?|access denied|acesso negado|just a moment.*|attention required.*|verificacao.*|captcha|robot check|um momento.*)$/i.test(
     t
   );
 }
@@ -70,6 +70,10 @@ export function tituloDoLink(url: string): string {
     const iP = partes.indexOf("p");
     if (iP > 0 && /^ML[A-Z]\d+/i.test(partes[iP + 1] || "")) return slugParaTitulo(partes[iP - 1]);
     return "";
+  }
+  if (/(^|\.)shopee\.com\.br$/.test(host)) {
+    const m = u.pathname.match(/^\/(.+)-i\.\d+\.\d+/);
+    return m ? slugParaTitulo(m[1]) : "";
   }
   if (/magazineluiza\.com\.br|magazinevoce\.com\.br|magalu\.com/.test(host)) {
     const iP = partes.indexOf("p");

@@ -29,6 +29,7 @@ test("titulo que e so o nome da loja nao vira nome do produto", () => {
   assert.equal(ehTituloGenerico("Mercado Livre"), true);
   assert.equal(ehTituloGenerico("Mercado Livre Brasil"), true);
   assert.equal(ehTituloGenerico("Amazon.com.br"), true);
+  assert.equal(ehTituloGenerico("Shopee Brasil | Ofertas incríveis. Melhores preços do mercado"), true);
   assert.equal(ehTituloGenerico(""), true);
   assert.equal(ehTituloGenerico("Perfume Manasik Lilac 100ml"), false);
   assert.equal(ehTituloGenerico("Opsis Relogio Digital"), false);
@@ -49,6 +50,11 @@ test("nome do produto tirado do link", () => {
     tituloDoLink("https://www.amazon.com.br/Echo-Dot-5a-geracao/dp/B09B8XVSDP?tag=x-20"),
     "Echo Dot 5a Geracao"
   );
+  assert.equal(
+    tituloDoLink("https://shopee.com.br/Kit-10-Cuecas-Boxer-Masculina-i.123456789.987654321?sp_atk=x"),
+    "Kit 10 Cuecas Boxer Masculina"
+  );
+  assert.equal(tituloDoLink("https://shopee.com.br/product/123456/987654"), "");
   assert.equal(tituloDoLink("https://www.mercadolivre.com.br/p/MLB45450383"), "");
   assert.equal(tituloDoLink("https://www.amazon.com.br/dp/B09B8XVSDP"), "");
   assert.equal(tituloDoLink("nao e link"), "");

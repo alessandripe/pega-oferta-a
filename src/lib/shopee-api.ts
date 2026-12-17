@@ -165,19 +165,46 @@ export function idsProdutoShopee(urlStr: string): { shopId: string; itemId: stri
   return m ? { shopId: m[1], itemId: m[2] } : null;
 }
 
+export interface DadosProdutoShopee {
+  foto: string;
+  titulo: string;
+  preco: number;
+  precoAntigo: number;
+}
+
 /**
- * Foto oficial do produto pela Open API de afiliados (a pagina da Shopee nao entrega a foto sem
- * navegador). So funciona com AppID/Secret configurados em Contas de Afiliado.
+ * Foto, nome e preco oficiais do produto pela Open API de afiliados (a pagina da Shopee nao entrega
+ * nada disso sem navegador). So funciona com AppID/Secret configurados em Contas de Afiliado.
  */
-export async function fotoProdutoShopee(urlStr: string): Promise<string> {
+export async function dadosProdutoShopee(urlStr: string): Promise<DadosProdutoShopee | null> {
   const ids = idsProdutoShopee(urlStr);
   const cred = credenciaisShopee();
-  if (!ids || !cred) return "";
-  const r = await consultaShopee<{ productOfferV2?: { nodes?: Array<{ imageUrl?: string }> } }>(
-    `query{productOfferV2(shopId:${ids.shopId},itemId:${ids.itemId},limit:1){nodes{imageUrl}}}`,
+  if (!ids || !cred) return null;
+  const r = await consultaShopee<{
+    productOfferV2?: {
+      nodes?: Array<{ imageUrl?: string; productName?: string; priceMin?: string; price?: string; priceDiscountRate?: number }>;
+    };
+  }>(
+    `query{productOfferV2(shopId:${ids.shopId},itemId:${ids.itemId},limit:1){nodes{imageUrl productName price priceMin priceDiscountRate}}}`,
     cred,
     8_000
   );
-  const imagem = r.ok ? r.data.productOfferV2?.nodes?.[0]?.imageUrl || "" : "";
-  return /^https:\/\//i.test(imagem) ? imagem : "";
+  const n = r.ok ? r.data.productOfferV2?.nodes?.[0] : undefined;
+  if (!n) return null;
+  const preco = Number(n.priceMin || n.price || 0);
+  const desconto = Number(n.priceDiscountRate || 0);
+  const precoOk = Number.isFinite(preco) && preco > 0 && preco < 1_000_000 ? Math.round(preco * 100) / 100 : 0;
+  // A API da o desconto em %; o preco "de" sai dele
+  const antigo = precoOk && desconto > 0 && desconto < 95 ? Math.round((precoOk / (1 - desconto / 100)) * 100) / 100 : 0;
+  return {
+    foto: /^https:\/\//i.test(n.imageUrl || "") ? n.imageUrl! : "",
+    titulo: (n.productName || "").replace(/\s+/g, " ").trim().slice(0, 200),
+    preco: precoOk,
+    precoAntigo: antigo > precoOk ? antigo : 0,
+  };
+}
+
+/** So a foto (quem ja tem nome e preco). */
+export async function fotoProdutoShopee(urlStr: string): Promise<string> {
+  return (await dadosProdutoShopee(urlStr))?.foto || "";
 }

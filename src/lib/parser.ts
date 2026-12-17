@@ -9,7 +9,7 @@ import {
 } from "./afiliado";
 import type { Marca } from "./db";
 import { extrairMetadadosUrl } from "./scraper-og";
-import { finalizarLinkAfiliado, fotoProdutoShopee } from "./shopee-api";
+import { dadosProdutoShopee, finalizarLinkAfiliado } from "./shopee-api";
 import { extrairDadosProdutoMercadoLivre } from "./mercado-livre";
 import { extrairPrecos } from "./preco";
 import { tituloDoLink } from "./titulo-link";
@@ -299,7 +299,17 @@ export async function parsearTextoOferta(
         meta.precoAntigo = ml.precoAntigo;
       }
     }
-    if (!meta.imagemUrl) meta.imagemUrl = await fotoProdutoShopee(urlExpandida).catch(() => "");
+    if (!meta.imagemUrl || (usarPrecoDaPagina && !meta.precoAtual)) {
+      const sp = await dadosProdutoShopee(urlExpandida).catch(() => null);
+      if (sp) {
+        meta.imagemUrl ||= sp.foto;
+        meta.tituloPagina ||= sp.titulo;
+        if (sp.preco > 0 && !meta.precoAtual) {
+          meta.precoAtual = sp.preco;
+          meta.precoAntigo = sp.precoAntigo;
+        }
+      }
+    }
   }
   if (usarPrecoDaPagina && meta.precoAtual > 0) {
     preco = meta.precoAtual;
