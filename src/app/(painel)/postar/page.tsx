@@ -490,9 +490,22 @@ export default function PostarLinkPage() {
               )}
               {previa && !lendo && ehMl && (!previa.imagem_url || previa.preco <= 0) && (
                 <p className="text-xs leading-relaxed text-tinta-2">
-                  O Mercado Livre não deixa o servidor abrir a página do produto, então o nome veio do próprio link.
-                  Para puxar foto e preço sozinho, abra o produto no seu navegador e clique no atalho{" "}
-                  <strong>Postar no Cumpadi</strong> (aqui embaixo).
+                  O Mercado Livre não deixa o servidor abrir a página do produto. Para foto e preço virem sozinhos só
+                  com o link, conecte a <strong>API oficial do Mercado Livre</strong> em{" "}
+                  <a href="/marcas?loja=mercadolivre" className="font-semibold text-fogo underline">
+                    Contas de Afiliado
+                  </a>
+                  . No computador, o atalho <strong>Postar no Cumpadi</strong> (aqui embaixo) também resolve.
+                </p>
+              )}
+              {previa && !lendo && previa.loja === "shopee" && (!previa.imagem_url || previa.preco <= 0) && (
+                <p className="text-xs leading-relaxed text-tinta-2">
+                  A Shopee não mostra o produto para o servidor. Para nome, foto e preço virem sozinhos, salve o AppID e a
+                  Secret da <strong>API oficial da Shopee</strong> em{" "}
+                  <a href="/marcas?loja=shopee" className="font-semibold text-fogo underline">
+                    Contas de Afiliado
+                  </a>{" "}
+                  (você pede em affiliate.shopee.com.br, menu Open API).
                 </p>
               )}
             </div>

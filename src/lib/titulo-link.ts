@@ -100,3 +100,22 @@ export function fotoDigitada(valor: unknown): string {
     return "";
   }
 }
+
+/** IDs do link: produto de catalogo (/p/MLB123) e/ou anuncio (MLB-123, item_id=MLB123, wid=MLB123). */
+export function idsMercadoLivre(url: string): { produto: string; item: string } {
+  let caminho = "";
+  let busca = "";
+  try {
+    const u = new URL(url);
+    if (!/mercadoli[vb]re\.com/i.test(u.hostname)) return { produto: "", item: "" };
+    caminho = u.pathname;
+    busca = u.search;
+  } catch {
+    return { produto: "", item: "" };
+  }
+  const produto = caminho.match(/\/p\/(MLB\d{5,15})/i)?.[1]?.toUpperCase() || "";
+  const itemBusca = busca.match(/[?&](?:item_id|wid)=(MLB-?\d{5,15})/i)?.[1] || "";
+  const itemCaminho = produto ? "" : caminho.match(/\b(MLB-?\d{6,15})\b/i)?.[1] || "";
+  const item = (itemBusca || itemCaminho).replace("-", "").toUpperCase();
+  return { produto, item };
+}
