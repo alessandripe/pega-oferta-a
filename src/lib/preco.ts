@@ -44,6 +44,32 @@ const VALOR_QUE_NAO_E_PRECO = new RegExp(
 
 const RE_VALOR = /R\$\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)/i;
 
+/** Valor sem "R$": 1.949 | 1.949,90 | 531,00 | 10 (nao pega "300w", "36L", "2x"). */
+const NUM_SEM_CIFRAO = String.raw`(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)(?![\d.,]*(?:\s*(?:%|x\b|un\b|unidades?\b|pe[çc]as?\b|pares?\b)|[a-z]))`;
+const RE_DE_POR_SEM_CIFRAO = new RegExp(
+  String.raw`(?:^|[^A-Za-zÀ-ÿ])de\s*:?\s*~?\s*` + NUM_SEM_CIFRAO + String.raw`\s*~?[\s\S]{0,40}?(?:^|[^A-Za-zÀ-ÿ])por\s*:?\s*\*?\s*(?:apenas\s+|s[oó]\s+)?` + NUM_SEM_CIFRAO,
+  "i"
+);
+const RE_POR_SEM_CIFRAO = new RegExp(
+  String.raw`(?:^|[^A-Za-zÀ-ÿ])por\s*:?\s*\*?\s*(?:apenas\s+|s[oó]\s+)?` + NUM_SEM_CIFRAO,
+  "i"
+);
+
+/** "de X por Y" ou so "por Y" escritos sem "R$". null quando nao acha. */
+function precoSemCifrao(texto: string): { preco: number; antigo: number | null } | null {
+  const dePor = texto.match(RE_DE_POR_SEM_CIFRAO);
+  if (dePor) {
+    const preco = parseNumeroBR(dePor[2]);
+    if (preco > 0) return { preco, antigo: parseNumeroBR(dePor[1]) || null };
+  }
+  const por = texto.match(RE_POR_SEM_CIFRAO);
+  if (por) {
+    const preco = parseNumeroBR(por[1]);
+    if (preco > 0) return { preco, antigo: null };
+  }
+  return null;
+}
+
 export function extrairPrecos(texto: string): {
   preco: number;
   precoAntigo: number | null;
@@ -81,6 +107,9 @@ export function extrairPrecos(texto: string): {
     if (val > 0) encontrados.push(val);
   }
   if (encontrados.length === 0) {
+    // Canal que escreve o preco sem "R$": "~DE 2.299~ | *POR 1.949 em 10x*", "por 531,00 no pix"
+    const semCifrao = precoSemCifrao(limpo);
+    if (semCifrao) return comDesconto(semCifrao.preco, semCifrao.antigo);
     // So sobrou valor lido como frete ("Fone com frete para todo o Brasil R$ 99,90"): uma
     // mensagem de oferta sem preco nenhum e bem mais rara que esse frete ser o preco.
     const unico = fretes.find((v) => v > 0);
