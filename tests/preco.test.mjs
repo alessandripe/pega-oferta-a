@@ -5,6 +5,15 @@ import { extrairPrecos } from "../src/lib/preco.ts";
 
 /** [mensagem, preco, precoAntigo] */
 const casos = [
+  // Cashback com o valor antes da palavra
+  ["Fone R$ 99,90 com R$ 10 de cashback", 99.9, null],
+  ["Fone R$ 99,90 + R$ 10,00 em cashback", 99.9, null],
+  ["R$ 10 cashback\nFone por R$ 99,90", 99.9, null],
+  ["De R$ 199,90 por R$ 99,90 com R$ 10 de cashback", 99.9, 199.9],
+  ["Fone R$ 99,90 com cashback de R$ 10", 99.9, null],
+  ["Fone R$ 99,90 com cashback", 99.9, null],
+  ["Fone 99,90 com R$ 10 de cashback", 0, null],
+
   // v1.2.3: parcela nao e preco
   ["R$ 199,90 ou 10x de R$ 19,99", 199.9, null],
   ["De R$ 299,90 por R$ 199,90", 199.9, 299.9],
