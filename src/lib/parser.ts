@@ -14,6 +14,7 @@ import { extrairDadosProdutoMercadoLivre } from "./mercado-livre";
 import { dadosProdutoMlApi } from "./ml-api";
 import { extrairPrecos } from "./preco";
 import { tituloDoLink } from "./titulo-link";
+import { extrairTitulo, limparTituloOferta } from "./titulo-mensagem";
 import {
   ABERTURAS_MSG,
   FECHOS_MSG,
@@ -24,7 +25,7 @@ import {
   type Sorteio,
 } from "./variacoes-texto";
 
-export { extrairPrecos };
+export { extrairPrecos, extrairTitulo, limparTituloOferta };
 
 export interface OfertaParseada {
   titulo: string;
@@ -134,16 +135,6 @@ export async function urlDaLojaNaMensagem(texto: string): Promise<{ encontrada: 
   return primeiro;
 }
 
-export function limparTituloOferta(raw: string): string {
-  return (raw || "")
-    .replace(/[\uFE0F\u200D]/g, "")
-    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, "")
-    .replace(/[*_~`]/g, "")
-    .replace(/^[\s•\-–—|\]>]+|[\s•\-–—|\[]+$/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 function limparUrlPlaceholder(urlStr: string): string {
   if (!urlStr) return "";
   try {
@@ -166,36 +157,6 @@ function limparUrlPlaceholder(urlStr: string): string {
   } catch {
     return urlStr;
   }
-}
-
-export function extrairTitulo(texto: string): string {
-  const linhas = texto
-    .split(/\r?\n/)
-    .map((l) => limparTituloOferta(l.replace(/https?:\/\/\S+/gi, "")))
-    .filter((l) => l.length >= 6);
-
-  const candidata =
-    linhas.find(
-      (l) =>
-        !/^(de\s+r\$|por\s+r\$|r\$|cupom|use\s+o\s+cupom|compre\s+aqui|link|loja)/i.test(
-          l
-        )
-    ) ||
-    linhas[0] ||
-    "Oferta sem titulo";
-
-  // Remove trechos de preco colados no fim da linha
-  const limpa = candidata
-    .replace(/\s*(?:de\s+)?R\$\s*[\d.,]+.*$/i, "")
-    .replace(/\s*cupom\s*:?.*$/i, "")
-    .trim();
-
-  const finalStr = limpa.length >= 4 ? limpa : candidata;
-  // Se estiver tudo em caixa alta, normaliza capitalizacao
-  if (finalStr === finalStr.toUpperCase() && finalStr.length > 10) {
-    return finalStr.charAt(0).toUpperCase() + finalStr.slice(1).toLowerCase();
-  }
-  return finalStr.slice(0, 140);
 }
 
 export function formatarMensagemOferta(
