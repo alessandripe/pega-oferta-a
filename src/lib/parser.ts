@@ -119,10 +119,6 @@ export function extrairUrls(texto: string): string[] {
     });
 }
 
-export function extrairUrl(texto: string): string {
-  return extrairUrls(texto)[0] || "";
-}
-
 /** Abre os links da mensagem (ate 4) e fica com o primeiro que chega numa loja oficial. */
 export async function urlDaLojaNaMensagem(texto: string): Promise<{ encontrada: string; expandida: string }> {
   const urls = extrairUrls(texto).slice(0, 4);
@@ -159,6 +155,16 @@ function limparUrlPlaceholder(urlStr: string): string {
   }
 }
 
+/** Parcelamento que estava escrito na mensagem e fecha com o preco. Nunca inventa. */
+export function parcelasDaMensagem(texto: string, preco: number): string {
+  for (const m of texto.matchAll(/(\d{1,2})\s*x\s*(?:de\s*)?R\$\s*(\d[\d.]*,\d{2})(\s*sem\s+juros)?/gi)) {
+    const valor = Number(m[2].replace(/\./g, "").replace(",", "."));
+    const total = Number(m[1]) * valor;
+    if (preco > 0 && total >= preco * 0.97 && total <= preco * 1.35) return `${m[1]}x de ${formatarMoeda(valor)}${m[3] ? " sem juros" : ""}`;
+  }
+  return "";
+}
+
 export function formatarMensagemOferta(
   oferta: {
     titulo: string;
@@ -169,6 +175,7 @@ export function formatarMensagemOferta(
     cupom: string;
     url_afiliado: string;
     imagem_url: string;
+    texto_original?: string;
   },
   template: string,
   extras?: { marca?: string; vitrine?: string },
@@ -183,8 +190,7 @@ export function formatarMensagemOferta(
   );
   const economiaVal = temAntigo && oferta.preco_antigo ? oferta.preco_antigo - oferta.preco : 0;
   const economiaFmt = economiaVal > 0 ? formatarMoeda(economiaVal) : "";
-  const parcelasFmt =
-    oferta.preco >= 100 ? `10x de ${formatarMoeda(oferta.preco / 10)} sem juros` : "";
+  const parcelasFmt = parcelasDaMensagem(oferta.texto_original || "", oferta.preco);
 
   const blocoPreco = blocoPrecoVariado(
     {
@@ -234,7 +240,8 @@ export function formatarMensagemOferta(
     saida.push(substituida.replace(/[ \t]+$/g, ""));
   }
 
-  return saida.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  // O preco sai com espaco comum: com o espaco colado do navegador, o celular pinta o numero como se fosse link
+  return saida.join("\n").replace(/\u00a0/g, " ").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 export async function parsearTextoOferta(

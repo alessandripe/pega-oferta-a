@@ -172,6 +172,21 @@ export interface DadosProdutoShopee {
   precoAntigo: number;
 }
 
+/** Faixa de preco do produto pela Open API (muda com a variacao). null = sem credencial ou a API nao respondeu. */
+export async function precoProdutoShopee(urlStr: string): Promise<{ existe: boolean; menor: number; maior: number } | null> {
+  const ids = idsProdutoShopee(urlStr);
+  const cred = credenciaisShopee();
+  if (!ids || !cred) return null;
+  const r = await consultaShopee<{ productOfferV2?: { nodes?: Array<{ priceMin?: string; priceMax?: string }> } }>(
+    `query{productOfferV2(shopId:${ids.shopId},itemId:${ids.itemId},limit:1){nodes{priceMin priceMax}}}`,
+    cred,
+    8_000
+  );
+  if (!r.ok) return null;
+  const no = r.data.productOfferV2?.nodes?.[0];
+  return { existe: Boolean(no), menor: Number(no?.priceMin) || 0, maior: Number(no?.priceMax) || 0 };
+}
+
 /**
  * Foto, nome e preco oficiais do produto pela Open API de afiliados (a pagina da Shopee nao entrega
  * nada disso sem navegador). So funciona com AppID/Secret configurados em Contas de Afiliado.

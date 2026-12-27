@@ -21,7 +21,7 @@ export interface CrmContato {
   tags: string;
   desejo_produto: string;
   desejo_preco_max: number;
-  status: "ativo" | "avisado" | "converteu";
+  status: "ativo" | "avisado" | "converteu" | "parou";
   notas: string;
   criado_em: string;
 }
@@ -121,6 +121,11 @@ function seedV3(db: ReturnType<typeof getDb>) {
 export function registrarPrecoHistorico(hashDedup: string, preco: number) {
   if (!hashDedup || preco <= 0) return;
   const db = getDbV3();
+  const ultimo = db
+    .prepare("SELECT preco, criado_em FROM historico_precos WHERE hash_dedup = ? ORDER BY criado_em DESC LIMIT 1")
+    .get(hashDedup) as { preco: number; criado_em: string } | undefined;
+  // O mesmo preco conta uma vez por dia
+  if (ultimo && ultimo.preco === preco && Date.now() - Date.parse(ultimo.criado_em) < 20 * 3600_000) return;
   db.prepare(
     "INSERT INTO historico_precos (id, hash_dedup, preco, criado_em) VALUES (?, ?, ?, ?)"
   ).run(gerarId("hst"), hashDedup, preco, new Date().toISOString());

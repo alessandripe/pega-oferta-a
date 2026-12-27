@@ -72,7 +72,7 @@ async function enviar(disparar) {
   }
   if (!token) {
     status.className = "status err";
-    status.textContent = "Cole o token de API do painel (Conexoes > Gerar token).";
+    status.textContent = "Cole o token de API do painel (WhatsApp > Números).";
     return;
   }
 

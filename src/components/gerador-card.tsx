@@ -14,7 +14,7 @@ type Formato = "story" | "feed";
  * Arte da oferta com a foto do produto, pronta para postar no Instagram (story ou feed) ou no status.
  * Sai no modelo salvo em Outras Redes > Arte dos posts; com a variacao ligada, "Outra variação" sorteia de novo.
  */
-export function GeradorCardModal({ oferta, onClose }: { oferta: OfertaCard; onClose: () => void }) {
+export function GeradorCardModal({ oferta, onClose }: { oferta: OfertaCard; onClose: () => void; arrobaInicial?: string; logoInicial?: string }) {
   const [formato, setFormato] = useState<Formato>("story");
   const [sorteio, setSorteio] = useState(0);
   const [url, setUrl] = useState("");

@@ -1,11 +1,6 @@
 node_modules/
 .next/
 out/
-dados/*.db
-dados/*.db-wal
-dados/*.db-shm
-dados/segredo-interno
-dados/segredo-interno.*
 .env
 .env.local
 *.log
@@ -18,8 +13,8 @@ servicos/whatsapp/.espelho.json
 
 servicos/whatsapp/.instancias.json
 servicos/whatsapp/.sessao-*/
-dados/mercado-livre/
-dados/whatsapp-quedas.log
+# Dados de quem usa: nunca sobem
+dados/
 
 # App Android
 android/.gradle/
@@ -28,3 +23,15 @@ android/app/build/
 android/local.properties
 *.jks
 *.keystore
+
+# So na maquina de quem desenvolve
+/marca/
+/design/
+/design-system/
+DESIGN.md
+PRODUCT.md
+CLAUDE.md
+AGENTS.md
+.claude/
+.cursor/
+.blindar.json

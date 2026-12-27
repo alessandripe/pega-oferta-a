@@ -1,3 +1,4 @@
+import { lerCorpo } from "@/lib/corpo";
 import { getDb, type Oferta } from "@/lib/db";
 import { gerarArte, lerModeloArte, validarModelo } from "@/lib/arte-story";
 
@@ -18,7 +19,7 @@ const EXEMPLO = {
  * Com a variacao ligada, cada pedido sorteia de novo. O cabecalho X-Variacao diz o que saiu.
  */
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as { modelo?: unknown; oferta_id?: string; formato?: string };
+  const body = await lerCorpo<{ modelo?: unknown; oferta_id?: string; formato?: string }>(req, "oferta_id");
   const r = body.modelo === undefined ? { modelo: lerModeloArte() } : validarModelo(body.modelo);
   if ("erro" in r) return Response.json({ erro: r.erro }, { status: 400 });
   const formato = body.formato === "feed" ? "feed" : "story";

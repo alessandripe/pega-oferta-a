@@ -1,6 +1,5 @@
 /**
- * Leitura do preco escrito na mensagem da oferta. Sem dependencias para poder ser testado
- * direto com `npm test` (tests/preco.test.mjs).
+ * Leitura do preco escrito na mensagem da oferta. Sem dependencias.
  */
 
 export function parseNumeroBR(str: string): number {
@@ -45,6 +44,15 @@ const VALOR_QUE_NAO_E_PRECO = new RegExp(
 /** "R$ 10 de cashback", "R$ 10,00 em cashback", "R$ 10 cashback": o valor vem antes da palavra. */
 const VALOR_DE_CASHBACK = /R\$\s*\d[\d.,]*[ \t]*(?:(?:de|em|no)[ \t]+)?cashback\b/gi;
 
+/**
+ * Abatimento nao e preco: "cupom de R$ 10", "cupom FONE10 de R$ 10", "desconto de R$ 20", "vale de R$ 15",
+ * "R$ 20 de desconto", "R$ 50 OFF", "R$ 20 de frete". Ficam de fora, porque ai o valor e o preco:
+ * "R$ 89,90 com cupom", "com cupom R$ 89,90" e "desconto de R$ 199,90 por R$ 99,90" (e o "de ... por").
+ */
+const ABATIMENTO_ANTES =
+  /\b(?:cupom|cupons|desconto|vale(?:-compras?)?|voucher)(?:[ \t]+[\wÀ-ÿ-]{3,20})?[ \t]*(?:no[ \t]+valor[ \t]+)?(?:de|:)[ \t]*R\$\s*\d[\d.,]*(?![\d.,]|[ \t]*~?[ \t]*\*?[ \t]*por\b)/gi;
+const ABATIMENTO_DEPOIS = /R\$\s*\d[\d.,]*[ \t]*(?:(?:de|em)[ \t]+(?:desconto|cupom|cupons|frete)|off)\b/gi;
+
 const RE_VALOR = /R\$\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)/i;
 
 /** Valor sem "R$": 1.949 | 1.949,90 | 531,00 | 10 (nao pega "300w", "36L", "2x"). */
@@ -87,7 +95,10 @@ export function extrairPrecos(texto: string): {
     fretes.push(parseNumeroBR(valor));
     return " ";
   });
-  const limpo = semFrete.replace(VALOR_DE_CASHBACK, " ").replace(VALOR_QUE_NAO_E_PRECO, " ");
+  const limpo = [VALOR_DE_CASHBACK, ABATIMENTO_DEPOIS, ABATIMENTO_ANTES, VALOR_QUE_NAO_E_PRECO].reduce(
+    (s, re) => s.replace(re, " "),
+    semFrete
+  );
   const comDesconto = (preco: number, antigo: number | null) => ({
     preco,
     precoAntigo: antigo && antigo > preco ? antigo : null,

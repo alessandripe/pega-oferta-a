@@ -242,6 +242,34 @@ export async function produtoDaVitrineML(urlVitrine: string): Promise<string | n
  * Se nao chegar na loja, devolve o ultimo endereco (e a oferta cai em "Sem link oficial de loja").
  */
 export async function desencurtarUrl(urlInicial: string): Promise<string> {
+  const pulos: string[] = [];
+  const final = await seguirPulos(urlInicial, pulos);
+  if (pulos.length > 1 || (pulos[0] && pulos[0] !== final)) {
+    if (trilhas.size > 1_000) trilhas.clear();
+    trilhas.set(final, pulos.filter((p) => p !== final));
+  }
+  return final;
+}
+
+/** Por onde o link passou ate chegar na loja, para a Sala de quebra mostrar. So os ultimos. */
+const lembrado = globalThis as typeof globalThis & { __pegaTrilhas?: Map<string, string[]> };
+const trilhas = (lembrado.__pegaTrilhas ??= new Map<string, string[]>());
+export const trilhaAte = (urlFinal: string) => trilhas.get(urlFinal) || [];
+
+/** A identificacao de afiliado que o link carrega, de quem quer que seja. "" = link limpo. */
+export function tagNoLink(url: string): string {
+  try {
+    const q = new URL(url).searchParams;
+    const shopee = q.get("utm_source") || "";
+    return (
+      q.get("tag") || q.get("matt_word") || (/^an_/.test(shopee) ? shopee.slice(3) : "") || q.get("aff_short_key") || q.get("aff_fcid")?.slice(0, 10) || ""
+    ).slice(0, 60);
+  } catch {
+    return "";
+  }
+}
+
+async function seguirPulos(urlInicial: string, pulos: string[]): Promise<string> {
   let atual = urlInicial.trim();
   if (!/^https?:\/\//i.test(atual)) return atual;
   const vistos = new Set<string>();
@@ -249,6 +277,7 @@ export async function desencurtarUrl(urlInicial: string): Promise<string> {
     if (chegouNaLoja(atual)) return atual;
     if (vistos.has(atual)) return atual;
     vistos.add(atual);
+    pulos.push(atual);
     const r = await abrir(atual);
     if (!r) return atual;
     if (r.status >= 300 && r.status < 400 && r.local) {
@@ -646,9 +675,9 @@ export function linkComTagDoUsuario(
   return false;
 }
 
+/** Criar o formatador e a parte lenta: um so serve para todos os precos. */
+const REAIS = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
 export function formatarMoeda(valor: number): string {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(valor);
+  return REAIS.format(valor);
 }

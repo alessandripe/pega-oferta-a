@@ -1,6 +1,5 @@
 /**
- * Texto da oferta para cada rede do Buffer. Sem dependencias para poder ser testado
- * direto (tests/texto-redes.test.mjs).
+ * Texto da oferta para cada rede do Buffer. Sem dependencias.
  */
 
 export interface OfertaTexto {

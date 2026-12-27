@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Check, MessageSquareText, Save, Shuffle, Sparkles } from "lucide-react";
+import { Shuffle } from "lucide-react";
 import {
   ABERTURAS_MSG,
   FECHOS_MSG,
@@ -12,26 +12,28 @@ import {
   sortearOpcoesDoModelo,
   type Sorteio,
 } from "@/lib/variacoes-texto";
+import { Chave } from "@/components/ui/chave";
 
 interface Props {
-  marcaId: string;
   marcaNome: string;
   templateInicial: string;
-  onSalvo?: (novoTemplate: string) => void;
+  /** Previa com as cores do Telegram. */
+  telegram?: boolean;
+  salvar: (texto: string) => Promise<unknown>;
 }
 
 const VARIAVEIS: Array<{ chave: string; label: string; exemplo: string }> = [
   { chave: "{{titulo}}", label: "Título", exemplo: "Fone JBL Tune 520BT Bluetooth" },
   { chave: "{{loja}}", label: "Loja", exemplo: "Amazon" },
-  { chave: "{{bloco_preco}}", label: "Bloco Preço", exemplo: "De ~R$ 299,00~ por *R$ 179,90* (-40%)" },
+  { chave: "{{bloco_preco}}", label: "Preço completo", exemplo: "De ~R$ 299,00~ por *R$ 179,90* (-40%)" },
   { chave: "{{preco}}", label: "Preço atual", exemplo: "R$ 179,90" },
   { chave: "{{preco_antigo}}", label: "Preço antigo", exemplo: "R$ 299,00" },
-  { chave: "{{desconto}}", label: "Desconto %", exemplo: "40%" },
-  { chave: "{{economia}}", label: "Economia R$", exemplo: "R$ 119,10" },
+  { chave: "{{desconto}}", label: "Desconto", exemplo: "40%" },
+  { chave: "{{economia}}", label: "Economia", exemplo: "R$ 119,10" },
   { chave: "{{parcelas}}", label: "Parcelas", exemplo: "10x de R$ 17,99 sem juros" },
-  { chave: "{{bloco_cupom}}", label: "Bloco Cupom", exemplo: "🏷️ Cupom: `JBL15`" },
-  { chave: "{{cupom}}", label: "Só o código", exemplo: "JBL15" },
-  { chave: "{{link}}", label: "Link afiliado", exemplo: "https://amzn.to/pega-oferta" },
+  { chave: "{{bloco_cupom}}", label: "Cupom completo", exemplo: "🏷️ Cupom: `JBL15`" },
+  { chave: "{{cupom}}", label: "Código do cupom", exemplo: "JBL15" },
+  { chave: "{{link}}", label: "Link", exemplo: "https://amzn.to/pega-oferta" },
   { chave: "{{marca}}", label: "Sua marca", exemplo: "Pega Oferta" },
   { chave: "{{vitrine}}", label: "Sua vitrine", exemplo: "https://seusite.com/vitrine" },
   { chave: "{{abertura}}", label: "Abertura que muda", exemplo: "Cumpadi achou! 👀" },
@@ -44,19 +46,19 @@ const PRESETS: Array<{ nome: string; texto: string }> = [
     texto: MODELO_CUMPADI_VARIADO,
   },
   {
-    nome: "Padrão Limpo",
+    nome: "Padrão",
     texto: `🔥 *{{titulo}}*\n\n💰 {{bloco_preco}}\n{{bloco_cupom}}\n🏪 Loja: {{loja}}\n\n🛒 *Compre aqui:* {{link}}`,
   },
   {
-    nome: "Urgente / Relâmpago",
+    nome: "Relâmpago",
     texto: `🚨 *BAIXOU MUITO na {{loja}}!*\n\n*{{titulo}}*\n\n💸 De ~{{preco_antigo}}~ por *{{preco}}* ({{desconto}} OFF)\n✨ Você economiza *{{economia}}*\n{{bloco_cupom}}\n\n👉 Garanta antes que acabe:\n{{link}}`,
   },
   {
-    nome: "Minimalista",
+    nome: "Curta",
     texto: `*{{titulo}}*\n{{bloco_preco}}\n{{bloco_cupom}}\n{{link}}`,
   },
   {
-    nome: "Completo c/ Parcelas",
+    nome: "Com parcelas",
     texto: `⚡ *{{titulo}}*\n\n💰 {{bloco_preco}}\n💳 {{parcelas}}\n{{bloco_cupom}}\n🏪 {{loja}}\n\n🔗 *Link oficial:* {{link}}\n\n_{{marca}}_`,
   },
 ];
@@ -65,10 +67,7 @@ function renderPreview(template: string, comCupom: boolean, marcaNome: string, s
   const mapa: Record<string, string> = {
     "{{titulo}}": "Fone JBL Tune 520BT Bluetooth 57h",
     "{{loja}}": "Amazon",
-    "{{bloco_preco}}": blocoPreco(
-      { de: "R$ 299,00", por: "R$ 179,90", pct: " (-40%)", temAntigo: true, temPreco: true },
-      sortear
-    ),
+    "{{bloco_preco}}": blocoPreco({ de: "R$ 299,00", por: "R$ 179,90", pct: " (-40%)", temAntigo: true, temPreco: true }, sortear),
     "{{preco}}": "R$ 179,90",
     "{{preco_antigo}}": "R$ 299,00",
     "{{desconto}}": "40%",
@@ -110,7 +109,7 @@ function formatarLinhaWhatsApp(linha: string) {
     }
     if (p.startsWith("`") && p.endsWith("`") && p.length > 2) {
       return (
-        <code key={idx} className="rounded bg-black/10 px-1 py-0.5 font-mono text-[11px] font-bold">
+        <code key={idx} className="rounded bg-black/10 px-1 py-0.5 font-mono text-[13px] font-bold">
           {p.slice(1, -1)}
         </code>
       );
@@ -123,17 +122,16 @@ function formatarLinhaWhatsApp(linha: string) {
 }
 
 export function EditorMensagemOferta({
-  marcaId,
   marcaNome,
   templateInicial,
-  onSalvo,
+  telegram,
+  salvar,
 }: Props) {
   const [template, setTemplate] = useState(templateInicial || PRESETS[0].texto);
   const [comCupom, setComCupom] = useState(true);
-  // 0 = previa fixa (primeira opcao); cada clique em "Ver outra versao" sorteia de novo
+  // 0 = previa fixa (primeira opcao); cada clique em "Ver outra versão" sorteia de novo
   const [versao, setVersao] = useState(0);
   const [salvando, setSalvando] = useState(false);
-  const [salvoOk, setSalvoOk] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   function inserirVariavel(chave: string) {
@@ -152,20 +150,10 @@ export function EditorMensagemOferta({
     });
   }
 
-  async function salvar() {
+  async function guardar() {
     setSalvando(true);
-    setSalvoOk(false);
     try {
-      const res = await fetch(`/api/marcas/${marcaId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ template_mensagem: template }),
-      });
-      if (res.ok) {
-        setSalvoOk(true);
-        onSalvo?.(template);
-        setTimeout(() => setSalvoOk(false), 3000);
-      }
+      await salvar(template);
     } finally {
       setSalvando(false);
     }
@@ -177,131 +165,49 @@ export function EditorMensagemOferta({
   );
 
   return (
-    <section id="modelo-mensagem" className="caixa p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <MessageSquareText className="h-4 w-4 text-fogo" />
-            <h2 className="font-display text-base font-extrabold text-tinta">
-              Modelo da Mensagem nos Grupos
-            </h2>
-          </div>
-          <p className="mt-1 text-xs text-tinta-3">
-            Personalize exatamente como cada oferta cai no WhatsApp e Telegram. Linhas com variáveis vazias (ex.: oferta sem cupom) somem automaticamente.
-            A cada envio o texto do preço e do cupom muda sozinho, e {"{{abertura}}"} e {"{{fecho}}"} sorteiam uma frase do Cumpadi.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={salvar}
-          disabled={salvando}
-          className="inline-flex h-10 items-center gap-2 rounded-[10px] bg-acao px-4 text-sm font-semibold text-acao-texto transition hover:bg-acao-forte disabled:opacity-50"
-        >
-          {salvoOk ? <Check className="h-4 w-4" /> : <Save className="h-4 w-4" />}
-          <span>{salvando ? "Salvando..." : salvoOk ? "Modelo salvo!" : "Salvar modelo"}</span>
-        </button>
-      </div>
-
-      {/* Presets prontos */}
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-tinta-3">
-          <Sparkles className="h-3 w-3" />
-          Presets:
-        </span>
-        {PRESETS.map((p) => (
-          <button
-            key={p.nome}
-            type="button"
-            onClick={() => setTemplate(p.texto)}
-            className="rounded-full border border-linha-forte bg-fundo px-3 py-1 text-xs font-semibold text-tinta-2 transition hover:border-tinta hover:text-tinta"
-          >
-            {p.nome}
-          </button>
-        ))}
-      </div>
-
-      <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Coluna Esquerda: Editor + Chips de Variaveis */}
-        <div className="space-y-3 lg:col-span-7">
-          <div>
-            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-tinta-3">
-              Clique para inserir uma variável no texto:
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {VARIAVEIS.map((v) => (
-                <button
-                  key={v.chave}
-                  type="button"
-                  onClick={() => inserirVariavel(v.chave)}
-                  title={`Exemplo: ${v.exemplo}`}
-                  className="rounded-[7px] border border-linha bg-fundo px-2 py-1 font-mono text-[11px] font-semibold text-tinta transition hover:border-fogo hover:text-fogo"
-                >
-                  {v.chave}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <textarea
-            ref={textareaRef}
-            rows={9}
-            value={template}
-            onChange={(e) => setTemplate(e.target.value)}
-            className="campo font-mono text-xs leading-relaxed"
-            placeholder="Escreva o modelo da mensagem..."
-          />
-          <p className="text-[11px] text-tinta-3">
-            Formatação do WhatsApp: <code>*negrito*</code>, <code>~riscado~</code>,{" "}
-            <code>_itálico_</code> e <code>`cupom`</code>. Para variar do seu jeito, escreva as opções entre chaves
-            separadas por barra: <code>{"{Corre|Voa|Aproveita}"}</code> (a cada envio sai uma).
-          </p>
-        </div>
-
-        {/* Coluna Direita: Preview ao vivo estilo WhatsApp */}
-        <div className="flex flex-col lg:col-span-5">
-          <div className="mb-2 flex items-center justify-between">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-tinta-3">
-              Preview ao vivo no WhatsApp
-            </span>
-            <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setVersao((v) => v + 1)}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-tinta-2 transition hover:text-fogo"
-            >
-              <Shuffle className="h-3.5 w-3.5" />
-              Ver outra versão
+    <div className="editor">
+      <div>
+        <div role="radiogroup" aria-label="Modelo pronto" className="troca">
+          {PRESETS.map((p) => (
+            <button key={p.nome} type="button" role="radio" aria-checked={template === p.texto} onClick={() => setTemplate(p.texto)}>
+              {p.nome}
             </button>
-            <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-tinta-2">
-              <input
-                type="checkbox"
-                checked={comCupom}
-                onChange={(e) => setComCupom(e.target.checked)}
-                className="h-3.5 w-3.5 accent-fogo"
-              />
-              <span>Simular com cupom</span>
-            </label>
-            </div>
-          </div>
-
-          <div className="flex-1 rounded-[16px] border border-linha bg-[#efeae2] p-4">
-            <div className="ml-auto max-w-[320px] overflow-hidden rounded-[12px] rounded-tr-[4px] bg-[#d9fdd3] p-2 shadow-sm">
-              <div className="flex h-28 items-center justify-center rounded-[8px] bg-white/90 text-xs font-semibold text-[#57524b]">
-                [Foto oficial do produto]
-              </div>
-              <div className="mt-2 space-y-0.5 whitespace-pre-wrap break-words px-1 text-[12.5px] leading-snug text-[#111b21]">
-                {previewTexto.split("\n").map((l, i) => (
-                  <p key={i} className={l === "" ? "h-2" : ""}>
-                    {formatarLinhaWhatsApp(l)}
-                  </p>
-                ))}
-              </div>
-              <p className="mt-1 text-right text-[10px] text-[#667781]">19:42 ✓✓</p>
-            </div>
-          </div>
+          ))}
+        </div>
+        <textarea ref={textareaRef} rows={11} value={template} onChange={(e) => setTemplate(e.target.value)} aria-label="Modelo da mensagem" className="campo" />
+        <p className="dica">
+          Clique para pôr no texto. Para variar do seu jeito, escreva as opções entre chaves separadas por barra: <code>{"{Corre|Voa|Aproveita}"}</code> (a cada envio sai uma).
+        </p>
+        <div className="editor-pecas">
+          {VARIAVEIS.map((v) => (
+            <button key={v.chave} type="button" onClick={() => inserirVariavel(v.chave)} title={v.exemplo}>
+              {v.label}
+            </button>
+          ))}
         </div>
       </div>
-    </section>
+      <div>
+        <div className={`editor-zap ${telegram ? "is-telegram" : ""}`}>
+          <div>
+            <span>Foto do produto</span>
+            {previewTexto.split("\n").map((l, i) => (
+              <p key={i} className={l === "" ? "h-2.5" : undefined}>
+                {formatarLinhaWhatsApp(l)}
+              </p>
+            ))}
+          </div>
+        </div>
+        <div className="editor-fim">
+          <span>Ver com cupom</span>
+          <Chave ligada={comCupom} rotulo="Ver com cupom" onClick={() => setComCupom(!comCupom)} />
+          <button type="button" onClick={() => setVersao((v) => v + 1)} className="fn-bot" title="A cada envio o preço, o cupom, a abertura e o fecho mudam. Veja outra versão.">
+            <Shuffle className="h-4 w-4" /> Ver outra versão
+          </button>
+          <button type="button" onClick={guardar} disabled={salvando} className="fn-bot is-forte">
+            {salvando ? "Salvando" : "Salvar mensagem"}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
