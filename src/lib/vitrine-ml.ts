@@ -1,6 +1,5 @@
 /**
- * Leitura da vitrine de afiliado do Mercado Livre (/social/<perfil>). Sem dependencias para poder
- * ser testado direto com `npm test` (tests/vitrine-ml.test.mjs).
+ * Leitura da vitrine de afiliado do Mercado Livre (/social/<perfil>). Sem dependencias.
  */
 
 /** Os tres enderecos de produto do ML: catalogo (/p/MLB1), anuncio (MLB-1-nome) e familia (/up/MLBU1). */

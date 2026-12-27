@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 /** Login no Mercado Livre pelo Chrome do pega: com ele a foto das ofertas vem da pagina do produto. */
@@ -53,21 +54,27 @@ export function MercadoLivreFoto() {
   }
 
   return (
-    <div className="mt-2 space-y-2">
-      <button
-        type="button"
-        disabled={ocupado}
-        onClick={() => void abrir()}
-        className="rounded-lg border border-linha-forte px-3 py-2 text-xs font-semibold hover:bg-rebaixo disabled:opacity-50"
-      >
-        {ocupado ? "Abrindo…" : "Entrar no Mercado Livre (foto e link curto)"}
-      </button>
-      <p className="text-xs text-tinta-3">
-        Com esse login, os posts do Mercado Livre saem com o link curto (mercadolivre.com/sec/…), igual ao do Gerador de Links, já
-        com a sua etiqueta. Entre com a MESMA conta de afiliado da tag salva acima. Sem login, vai o link longo, que também comissiona.
+    <section className="text-center">
+      <h3>Foto dos produtos e link curto</h3>
+      {situacao && (
+        <p role="status" className="dica mt-2">
+          {situacao}
+        </p>
+      )}
+      <p className="dica mt-2">
+        Com esse login, os posts do Mercado Livre saem com o link curto (meli.la/…), igual ao do Gerador de Links, já com a sua etiqueta. Entre com a MESMA conta de afiliado da tag salva. Sem login, vai o link longo, que também comissiona.
       </p>
-      {situacao && <p role="status" className="text-xs text-tinta-3">{situacao}</p>}
-      {mensagem && <p role="status" className="text-xs text-tinta-2">{mensagem}</p>}
-    </div>
+      <p className="risco">
+        Este login é opcional e <b>por sua conta e risco</b>: o pega-oferta abre as páginas dos produtos com a sua conta, e o Mercado Livre pode limitar ou bloquear contas usadas por programas. <Link href="/termos">Termos de uso e privacidade</Link>
+      </p>
+      <button type="button" disabled={ocupado} onClick={() => void abrir()} className="fn-bot">
+        {ocupado ? "Abrindo" : "Entrar no Mercado Livre"}
+      </button>
+      {mensagem && (
+        <p role="status" className="dica mt-3">
+          {mensagem}
+        </p>
+      )}
+    </section>
   );
 }

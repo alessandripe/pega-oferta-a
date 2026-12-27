@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PageHeader } from "@/components/ui/page-header";
 import { AlertTriangle, Bookmark, Check, Copy, Link2, RefreshCw, Save, Send } from "lucide-react";
 
 interface Previa {
@@ -369,12 +368,10 @@ export default function PostarLinkPage() {
   const ehMl = previa?.loja === "mercadolivre";
 
   return (
-    <div>
-      <PageHeader
-        sobrelinha="POSTAR · 1 LINK"
-        titulo="Postar link."
-        subtitulo="Cole o link do produto (Mercado Livre, Amazon, Shopee, Magalu ou AliExpress). Eu puxo foto, nome e preço, coloco sua tag e monto a mensagem no seu padrão. Confira e clique em Postar."
-      />
+    <div className="tela">
+      <p className="mb-7 max-w-[72ch] text-[15px] leading-relaxed text-tinta-2">
+        Cole o link do produto (Mercado Livre, Amazon, Shopee, Magalu ou AliExpress). Eu puxo foto, nome e preço, coloco sua tag e monto a mensagem no seu padrão. Confira e clique em Postar.
+      </p>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {/* Coluna 1: link e ajustes */}

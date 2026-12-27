@@ -14,7 +14,7 @@ type Formato = "story" | "feed";
  * Arte da oferta com a foto do produto, pronta para postar no Instagram (story ou feed) ou no status.
  * Sai no modelo salvo em Outras Redes > Arte dos posts; com a variacao ligada, "Outra variação" sorteia de novo.
  */
-export function GeradorCardModal({ oferta, onClose }: { oferta: OfertaCard; onClose: () => void }) {
+export function GeradorCardModal({ oferta, onClose }: { oferta: OfertaCard; onClose: () => void; arrobaInicial?: string; logoInicial?: string }) {
   const [formato, setFormato] = useState<Formato>("story");
   const [sorteio, setSorteio] = useState(0);
   const [url, setUrl] = useState("");
@@ -96,7 +96,7 @@ export function GeradorCardModal({ oferta, onClose }: { oferta: OfertaCard; onCl
             </div>
             <h2 className="mt-2 font-display text-2xl font-bold text-tinta">Criativo pronto sem abrir o Canva.</h2>
             <p className="mt-1 text-sm text-tinta-2">
-              Sai com o logo, as cores e a chamada de Outras Redes → Arte dos posts. Com a variação ligada lá, cada arte sai diferente.
+              Sai com o logo, as cores e a chamada de Redes → Contas → Arte. Com a variação ligada lá, cada arte sai diferente.
             </p>
 
             <div className="mt-5 space-y-4">

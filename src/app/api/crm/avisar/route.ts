@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { lerCorpo } from "@/lib/corpo";
 import type { Marca, Oferta } from "@/lib/db";
 import { getDbV3, type CrmContato } from "@/lib/db-v3";
 import { emModoTeste, motivoBloqueioLink, MSG_MODO_TESTE } from "@/lib/disparador";
@@ -24,17 +25,17 @@ function textoDoAviso(contato: CrmContato, oferta: Oferta): string {
 }
 
 /**
- * Avisa um contato dos Pedidos VIP no privado.
+ * Avisa um contato dos Pedidos no privado.
  * Aceita { contato_id, oferta_id } (botão do painel) ou { telefone, texto } (texto livre).
  */
 export async function POST(req: Request) {
-  const body = (await req.json().catch(() => ({}))) as {
+  const body = await lerCorpo<{
     contato_id?: string;
     oferta_id?: string;
     telefone?: string;
     texto?: string;
     imagem_url?: string;
-  };
+  }>(req, "contato_id", "oferta_id", "telefone", "texto", "imagem_url");
   const db = getDbV3();
 
   let telefone = (body.telefone || "").trim();
@@ -63,7 +64,7 @@ export async function POST(req: Request) {
   }
   if (!telefone) {
     return NextResponse.json(
-      { ok: false, erro: "Esse contato não tem telefone. Cadastre o WhatsApp dele em Pedidos VIP." },
+      { ok: false, erro: "Esse contato não tem telefone. Cadastre o WhatsApp dele em Pedidos." },
       { status: 400 }
     );
   }
@@ -84,6 +85,7 @@ export async function POST(req: Request) {
 
   try {
     const res = await fetch(`${WA_URL}/enviar`, {
+      signal: AbortSignal.timeout(100_000),
       method: "POST",
       headers: { "Content-Type": "application/json", ...cabecalhosWhatsapp() },
       body: JSON.stringify({ destino: telefone, texto, imagem_url: imagem }),

@@ -22,6 +22,9 @@ export const viewport: Viewport = {
   themeColor: "#1e6b3a",
 };
 
+/** Tema e largura do menu escolhidos entram antes da primeira pintura, senao a tela pisca. */
+const ANTES_DE_PINTAR = `try{var r=document.documentElement,t=localStorage.getItem("pega-oferta:tema");if(t==="claro"||t==="escuro")r.dataset.tema=t;r.dataset.menu=localStorage.getItem("pega-oferta:menu")==="recolhido"?"recolhido":"aberto"}catch(e){}`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -29,6 +32,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: ANTES_DE_PINTAR }} />
+      </head>
       <body className="min-h-screen bg-background text-foreground antialiased">
         {children}
         <RegistrarApp />

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AlignCenter, AlignLeft, AlignRight, ChevronLeft, ChevronRight, Dices, Heart, ImagePlus, Send, Sparkles, Trash2 } from "lucide-react";
 import { PALETAS, PALETA_MINHA } from "@/lib/arte-variacao";
-import { botao, botaoForte, reais, type Acao, type Estado, type Layout, type Modelo } from "./comum";
+import { reais, type Acao, type Estado, type Layout, type Modelo } from "./comum";
 
 const NOMES_LAYOUT: Record<Layout, string> = {
   cartao: "Cartão",
@@ -224,7 +224,7 @@ export function AbaArte({
               <h3 className={rotulo}>Marca pronta</h3>
               <p className="text-xs text-tinta-3">Logo, mascote do compadre e as cores da Cumpadi da Promo, com a variação ligada.</p>
             </div>
-            <button type="button" className={botaoForte} disabled={carregandoMarca} onClick={usarMarcaCumpadi}>
+            <button type="button" className="fn-bot is-forte" disabled={carregandoMarca} onClick={usarMarcaCumpadi}>
               <Sparkles className="h-3.5 w-3.5" /> {carregandoMarca ? "Carregando..." : "Usar a marca Cumpadi da Promo"}
             </button>
           </div>
@@ -377,7 +377,7 @@ export function AbaArte({
               </p>
             </div>
             <span className="flex gap-2">
-              <label className={`${botao} cursor-pointer`}>
+              <label className={`fn-bot cursor-pointer`}>
                 <ImagePlus className="h-3.5 w-3.5" /> {modelo.logo ? "Trocar" : "Enviar logo"}
                 <input
                   type="file"
@@ -388,7 +388,7 @@ export function AbaArte({
                 />
               </label>
               {modelo.logo && (
-                <button type="button" className={botao} onClick={() => mudar("logo", "")}>
+                <button type="button" className="fn-bot" onClick={() => mudar("logo", "")}>
                   <Trash2 className="h-3.5 w-3.5" /> Tirar
                 </button>
               )}
@@ -451,7 +451,7 @@ export function AbaArte({
                   <img src={modelo.logo_escuro} alt="Logo para fundo escuro" className="max-h-full max-w-full object-contain" />
                 </span>
               )}
-              <label className={`${botao} cursor-pointer`}>
+              <label className={`fn-bot cursor-pointer`}>
                 <ImagePlus className="h-3.5 w-3.5" /> {modelo.logo_escuro ? "Trocar" : "Enviar"}
                 <input
                   type="file"
@@ -461,7 +461,7 @@ export function AbaArte({
                 />
               </label>
               {modelo.logo_escuro && (
-                <button type="button" className={botao} onClick={() => mudar("logo_escuro", "")} aria-label="Tirar logo para fundo escuro">
+                <button type="button" className="fn-bot" onClick={() => mudar("logo_escuro", "")} aria-label="Tirar logo para fundo escuro">
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               )}
@@ -485,7 +485,7 @@ export function AbaArte({
                 </span>
               ))}
               {modelo.mascotes.length < 3 && (
-                <label className={`${botao} cursor-pointer`}>
+                <label className={`fn-bot cursor-pointer`}>
                   <ImagePlus className="h-3.5 w-3.5" /> Enviar
                   <input
                     type="file"
@@ -521,13 +521,13 @@ export function AbaArte({
           <span className="text-xs text-tinta-3">{salvo ? "Os próximos posts saem assim." : "Mudanças ainda não salvas."}</span>
           <span className="flex gap-2">
             {!salvo && (
-              <button type="button" className={botao} onClick={() => setModelo(estado.modelo)}>
+              <button type="button" className="fn-bot" onClick={() => setModelo(estado.modelo)}>
                 Desfazer
               </button>
             )}
             <button
               type="button"
-              className={botaoForte}
+              className="fn-bot is-forte"
               disabled={!!ocupado || salvo}
               onClick={() => acao("salvar_modelo", { modelo }, "Modelo salvo. Os próximos posts saem assim.")}
             >
@@ -561,7 +561,7 @@ export function AbaArte({
               ))}
             </div>
             {variando && (
-              <button type="button" className={botao} onClick={() => setSorteio((n) => n + 1)} disabled={gerando}>
+              <button type="button" className="fn-bot" onClick={() => setSorteio((n) => n + 1)} disabled={gerando}>
                 <Dices className="h-3.5 w-3.5" /> Sortear outra
               </button>
             )}
@@ -613,7 +613,7 @@ export function AbaArte({
           <div className="mt-4 flex items-center gap-2">
             <button
               type="button"
-              className={`${botao} w-9 shrink-0 px-0`}
+              className={`fn-bot w-9 shrink-0 px-0`}
               disabled={indice <= 0}
               onClick={() => setIndice((i) => i - 1)}
               aria-label="Oferta anterior"
@@ -634,7 +634,7 @@ export function AbaArte({
             </div>
             <button
               type="button"
-              className={`${botao} w-9 shrink-0 px-0`}
+              className={`fn-bot w-9 shrink-0 px-0`}
               disabled={indice >= estado.exemplos.length - 1}
               onClick={() => setIndice((i) => i + 1)}
               aria-label="Próxima oferta"
