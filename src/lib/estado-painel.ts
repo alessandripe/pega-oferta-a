@@ -44,7 +44,7 @@ export const estadoDoPainel = cache(async () => {
   const whatsapp = await lerWhatsapp();
   const marca = db.prepare("SELECT * FROM marcas ORDER BY criado_em ASC LIMIT 1").get() as unknown as Marca | undefined;
   const temTag = Boolean(
-    marca && [marca.amazon_tag, marca.shopee_id, marca.mercadolivre_tag, marca.aliexpress_id, marca.awin_id].some((t) => tagValida(t))
+    marca && [marca.amazon_tag, marca.shopee_id, marca.mercadolivre_tag, marca.aliexpress_id, marca.magalu_id, marca.awin_id].some((t) => tagValida(t))
   );
   const ofertas = db
     .prepare("SELECT titulo, preco FROM ofertas WHERE exemplo = 0 AND status != 'descartada' ORDER BY criado_em DESC LIMIT 200")

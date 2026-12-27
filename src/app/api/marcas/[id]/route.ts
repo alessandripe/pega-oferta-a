@@ -9,7 +9,7 @@ export async function PATCH(
 ) {
   const { id } = await context.params;
   const db = getDb();
-  const body = await lerCorpo<Partial<Marca>>(req, "nome", "nichos", "palavras_bloqueadas", "amazon_tag", "shopee_id", "mercadolivre_tag", "aliexpress_id", "awin_id", "template_mensagem");
+  const body = await lerCorpo<Partial<Marca>>(req, "nome", "nichos", "palavras_bloqueadas", "amazon_tag", "shopee_id", "mercadolivre_tag", "aliexpress_id", "magalu_id", "awin_id", "template_mensagem");
 
   const atual = db.prepare("SELECT * FROM marcas WHERE id = ?").get(id) as Marca | undefined;
   if (!atual) {

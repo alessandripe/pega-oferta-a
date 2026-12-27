@@ -96,7 +96,7 @@ export function GeradorCardModal({ oferta, onClose }: { oferta: OfertaCard; onCl
             </div>
             <h2 className="mt-2 font-display text-2xl font-bold text-tinta">Criativo pronto sem abrir o Canva.</h2>
             <p className="mt-1 text-sm text-tinta-2">
-              Sai com o logo, as cores e a chamada de Outras Redes → Arte dos posts. Com a variação ligada lá, cada arte sai diferente.
+              Sai com o logo, as cores e a chamada de Redes → Contas → Arte. Com a variação ligada lá, cada arte sai diferente.
             </p>
 
             <div className="mt-5 space-y-4">

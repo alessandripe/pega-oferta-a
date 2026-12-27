@@ -59,6 +59,20 @@ export function DetalheOferta({ id, canais, aoFechar, aoMudar, avisar }: { id: s
     setMarca({ arroba: r.config?.arroba_marca || "", logo: r.config?.logo_data_url || "" });
   }
 
+  /** Abre o X com o post pronto (sem API, sem custo). A aba abre ja no clique, senao o navegador bloqueia como pop-up. */
+  async function postarNoX(id: string) {
+    const aba = window.open("about:blank", "_blank");
+    const r = (await pedir(`/api/ofertas/${id}/x`, "POST")) as { ok?: boolean; url?: string; erro?: string };
+    if (!r.ok || !r.url) {
+      aba?.close();
+      avisar(r.erro || "Não foi possível montar o post para o X.", false);
+      return;
+    }
+    if (aba) aba.location.href = r.url;
+    else window.location.href = r.url;
+    avisar("Abrimos o X com o post pronto. É só conferir e clicar em Postar.");
+  }
+
   const o = dados?.oferta;
   const faltam = dados?.destinos.filter((d) => d.status !== "enviada") ?? [];
   const naFila = faltam.filter((d) => d.status === "fila").length;
@@ -94,7 +108,10 @@ export function DetalheOferta({ id, canais, aoFechar, aoMudar, avisar }: { id: s
                     </button>
                   )}
                   <button type="button" className="fn-bot" onClick={abrirStory}>
-                    <ImageIcon className="h-4 w-4" /> Story
+                    <ImageIcon className="h-4 w-4" /> Arte
+                  </button>
+                  <button type="button" className="fn-bot" onClick={() => postarNoX(o.id)} title="Postar no X" aria-label="Postar no X">
+                    <span aria-hidden className="text-[15px] font-bold leading-none">𝕏</span> Postar no X
                   </button>
                   <a href={`/ir/${o.id}`} target="_blank" rel="noreferrer" className="fn-bot">
                     <ExternalLink className="h-4 w-4" /> Abrir na loja

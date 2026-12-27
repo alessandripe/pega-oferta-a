@@ -21,7 +21,7 @@ export const gravarComeco = (m: Comeco) => gravarChave("comeco", JSON.stringify(
 /** Quem ja tinha conta passa pelo quadro uma vez a cada versao. */
 export const faltaVerNovidade = () => lerComeco().versao !== NOVIDADE_ATUAL;
 
-const LOJAS = { mercadolivre_tag: "Mercado Livre", amazon_tag: "Amazon", shopee_id: "Shopee", aliexpress_id: "AliExpress", awin_id: "Awin" } as const;
+const LOJAS = { mercadolivre_tag: "Mercado Livre", amazon_tag: "Amazon", shopee_id: "Shopee", aliexpress_id: "AliExpress", magalu_id: "Magalu", awin_id: "Awin" } as const;
 
 /** As tags de verdade (sem as de exemplo), para o quadro perguntar se ainda sao essas. */
 export function tagsCadastradas(): Array<{ loja: string; tag: string }> {

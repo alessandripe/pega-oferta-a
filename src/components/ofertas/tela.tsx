@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Plus, RefreshCw, Search } from "lucide-react";
+import { Check, Link2, Plus, RefreshCw, Search } from "lucide-react";
 import { Foto } from "@/components/funil/cartao";
 import { ColarOferta } from "@/components/funil/colar";
 import { buscarNovas, LOJAS, nomeLoja, pedir, quando, reais } from "@/components/funil/comum";
@@ -116,6 +116,9 @@ export function TelaOfertas({ nichos, canais, colarInicial, ofertaInicial }: { n
           <button type="button" onClick={() => fazer("buscar", buscarNovas)} disabled={ocupado === "buscar"} className="fn-bot">
             <RefreshCw className={`h-4 w-4 ${ocupado === "buscar" ? "animate-spin" : ""}`} /> {ocupado === "buscar" ? "Buscando" : "Buscar novas"}
           </button>
+          <Link href="/postar" className="fn-bot" title="Cole o link do produto e poste direto">
+            <Link2 className="h-4 w-4" /> Postar link
+          </Link>
           <label className="fn-busca">
             <span className="sr-only">Buscar produto ou cupom</span>
             <Search className="h-[18px] w-[18px]" />

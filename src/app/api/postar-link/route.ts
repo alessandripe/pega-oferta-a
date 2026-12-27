@@ -51,5 +51,6 @@ export async function POST(req: Request) {
   if (acao === "salvar") return NextResponse.json({ ok: true, oferta_id: id, parseada });
 
   const disparo = await dispararOferta(id, false);
+  if (!disparo) return NextResponse.json({ erro: "Oferta não encontrada.", oferta_id: id, parseada }, { status: 404 });
   return NextResponse.json({ ok: disparo.ok, oferta_id: id, disparo, parseada });
 }

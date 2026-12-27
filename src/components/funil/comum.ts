@@ -22,6 +22,7 @@ export const LOJAS: Record<string, string> = {
   mercadolivre: "Mercado Livre",
   shopee: "Shopee",
   aliexpress: "AliExpress",
+  magalu: "Magalu",
   awin: "Awin",
 };
 export const nomeLoja = (id: string) => LOJAS[id] || "Outra loja";
