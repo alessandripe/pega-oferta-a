@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition, type CSSProperties } from "react";
-import { BrainCircuit, Hammer, House, MessagesSquare, PackageOpen } from "lucide-react";
+import { BrainCircuit, Gauge, Hammer, House, MessagesSquare, PackageOpen } from "lucide-react";
 import { pedir } from "@/components/funil/comum";
 import type { Novidade } from "@/lib/novidades";
 import { Esteira, Etiquetas, Moldura, Titulo } from "./moldura";
@@ -9,7 +9,7 @@ import { Seguir } from "./seguir";
 
 type Etapa = "seguir" | "novo" | "termos" | "tags";
 const NOMES: Record<Etapa, string> = { seguir: "Seguir no X", novo: "O que mudou", termos: "Termos", tags: "Sua tag" };
-const ICONES = { inicio: House, quebra: Hammer, conversas: MessagesSquare, ia: BrainCircuit };
+const ICONES = { inicio: House, quebra: Hammer, conversas: MessagesSquare, ia: BrainCircuit, limite: Gauge };
 
 /** Quem ja tinha conta: uma vez por versao, antes do painel. Sem fechar e sem pular o X. */
 export function QuadroVersao({ novidade, jaSeguiu, faltaTermos, tags }: { novidade: Novidade; jaSeguiu: boolean; faltaTermos: boolean; tags: Array<{ loja: string; tag: string }> }) {

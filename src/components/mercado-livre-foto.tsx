@@ -65,7 +65,7 @@ export function MercadoLivreFoto() {
         Com esse login, os posts do Mercado Livre saem com o link curto (meli.la/…), igual ao do Gerador de Links, já com a sua etiqueta. Entre com a MESMA conta de afiliado da tag salva. Sem login, vai o link longo, que também comissiona.
       </p>
       <p className="risco">
-        Este login é opcional e <b>por sua conta e risco</b>: o pega-oferta abre as páginas dos produtos com a sua conta, e o Mercado Livre pode limitar ou bloquear contas usadas por programas. <Link href="/termos">Termos de uso e privacidade</Link>
+        Este login é opcional e <b>por sua conta e risco</b>: o pega-oferta abre as páginas dos produtos com a sua conta. O Mercado Livre <b>proíbe acesso automático sem autorização dele</b> (cláusula 13 dos termos deles) e pode suspender a conta. <Link href="/termos">Termos de uso e privacidade</Link>
       </p>
       <button type="button" disabled={ocupado} onClick={() => void abrir()} className="fn-bot">
         {ocupado ? "Abrindo" : "Entrar no Mercado Livre"}

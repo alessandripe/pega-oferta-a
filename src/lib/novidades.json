@@ -1,5 +1,21 @@
 [
   {
+    "versao": "2.0.1",
+    "data": "2026-12-29",
+    "titulo": "Ofertas por vez no WhatsApp",
+    "itens": [
+      "6 ofertas a cada 15 minutos agora são 6 mesmo, uma de cada vez",
+      "Vai sair mais oferta: confira os envios por dia em Horário e limites",
+      "O painel avisa quando as ofertas não cabem no tempo",
+      "Enviar as próximas manda todas, com espera entre elas",
+      "Termos de uso novos, com o risco de cada coisa que você liga"
+    ],
+    "destaques": [
+      { "icone": "conversas", "texto": "Ofertas por vez valendo no WhatsApp, uma de cada vez" },
+      { "icone": "limite", "texto": "Vai sair mais oferta: confira os envios por dia" }
+    ]
+  },
+  {
     "versao": "2.0",
     "data": "2026-12-26",
     "titulo": "O galpão inteiro de cara nova",

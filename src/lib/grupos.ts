@@ -9,6 +9,7 @@ import { dispararOfertaEmGrupos, inicioDoDiaISO, NAO_CONFIRMOU, travaDoDestino }
 import { abrirNotas, lerCuradoria, type OfertaComNota } from "./curadoria";
 import { iaLigada } from "./ia/config";
 import { oQueEstaSeguro } from "./pausas";
+import { porRodada } from "./ritmo";
 import { lerRegrasRedes, type RegrasRedes } from "./regras-redes";
 import { guardarBotAntigo, lerRegrasTelegram } from "./telegram";
 import { detectarLoja, ehLojaOficial, linkDeLojaOficial, type LojaOficial } from "./afiliado";
@@ -34,7 +35,12 @@ export interface GrupoAuto {
   /** 0 = sem teto. */
   preco_max: number;
   ativo: boolean;
+  /** Quando a rodada comecou. */
   ultimo_envio: string;
+  /** Quantas da rodada ainda esperam o intervalo entre envios do WhatsApp. */
+  restam: number;
+  /** Ofertas que a pessoa mandou enviar e ainda esperam esse intervalo. Saem mesmo com o automatico desligado. */
+  pedidas: string[];
   criado_em: string;
 }
 
@@ -52,6 +58,8 @@ interface LinhaGrupo {
   preco_max: number;
   ativo: number;
   ultimo_envio: string;
+  restam: number;
+  pedidas: string;
   criado_em: string;
 }
 
@@ -91,6 +99,8 @@ export function getDbGrupos() {
     "ALTER TABLE grupos_auto ADD COLUMN preco_max REAL NOT NULL DEFAULT 0",
     "ALTER TABLE grupos_auto ADD COLUMN intervalo_envio_min INTEGER NOT NULL DEFAULT 5",
     "ALTER TABLE grupos_auto ADD COLUMN ultimo_envio TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE grupos_auto ADD COLUMN restam INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE grupos_auto ADD COLUMN pedidas TEXT NOT NULL DEFAULT ''",
   ]) {
     try {
       db.exec(sql);
@@ -284,6 +294,8 @@ function paraGrupo(l: LinhaGrupo): GrupoAuto {
     preco_max: Number(l.preco_max) || 0,
     ativo: Boolean(l.ativo),
     ultimo_envio: l.ultimo_envio || "",
+    restam: Number(l.restam) || 0,
+    pedidas: (l.pedidas || "").split(",").filter(Boolean),
     criado_em: l.criado_em,
   };
 }
@@ -710,6 +722,7 @@ export function esteiraDoGrupo(jid: string, limite = 200) {
     fila: listar("fila", "o.criado_em DESC"),
     enviadas: listar("enviada", "x.atualizado_em DESC"),
     descartadas: listar("descartada", "x.atualizado_em DESC"),
+    saindo: db.prepare("SELECT pedidas FROM grupos_auto WHERE jid = ?").all(jid).flatMap((l) => String(l.pedidas || "").split(",").filter(Boolean)),
     total: { fila: contar("fila"), enviadas: contar("enviada"), descartadas: contar("descartada") },
   };
 }
@@ -830,8 +843,8 @@ function proximasDaFila(jid: string, desde: string, quantas: number, seguras: st
 /** Manda agora: uma oferta especifica ou as proximas N da fila do grupo. */
 export async function enviarDoGrupo(
   jid: string,
-  opcoes: { ofertaId?: string; quantidade?: number; sozinho?: boolean } = {}
-): Promise<{ enviadas: number; detalhe: string }> {
+  opcoes: { ofertaId?: string; quantidade?: number; sozinho?: boolean; continua?: boolean } = {}
+): Promise<{ enviadas: number; detalhe: string; esperando?: boolean }> {
   const db = getDbGrupos();
   const g = grupoPorJid(jid);
   if (!g) return { enviadas: 0, detalhe: "Grupo nao encontrado." };
@@ -857,12 +870,34 @@ export async function enviarDoGrupo(
     }
   }
   // Barrado so pelo intervalo e nada saiu: nao conta como rodada, tenta de novo assim que liberar.
-  if (enviadas > 0 || !esperando) {
+  if (!opcoes.continua && (enviadas > 0 || !esperando)) {
     db.prepare("UPDATE grupos_auto SET ultimo_envio = ? WHERE jid = ?").run(new Date().toISOString(), jid);
   }
-  return { enviadas, detalhe };
+  // O intervalo parou a rodada no meio: as que faltam saem nas proximas voltas, uma de cada vez. Oferta avulsa nao mexe nisso
+  if (opcoes.sozinho && !opcoes.ofertaId) {
+    db.prepare("UPDATE grupos_auto SET restam = ? WHERE jid = ?").run(esperando && (opcoes.continua || enviadas > 0) ? quantidade - enviadas : 0, jid);
+  }
+  return { enviadas, detalhe, esperando };
 }
 
+/** Guarda o que a pessoa mandou enviar e o intervalo segurou. Lista vazia = desistiu. */
+export function guardarPedidas(jid: string, ids: string[]) {
+  getDbGrupos().prepare("UPDATE grupos_auto SET pedidas = ? WHERE jid = ?").run([...new Set(ids)].join(","), jid);
+}
+
+/** Manda a proxima pedida. A que saiu, falhou ou deixou a fila sai da lista; so a espera do intervalo a mantem. */
+async function enviarPedida(jid: string) {
+  const naFila = getDbGrupos().prepare("SELECT 1 FROM grupo_esteira WHERE jid = ? AND oferta_id = ? AND status = 'fila'");
+  const id = grupoPorJid(jid)?.pedidas.find((x) => naFila.get(jid, x));
+  const r = id ? await enviarDoGrupo(jid, { ofertaId: id, sozinho: true }) : { enviadas: 0, detalhe: "" };
+  // Le de novo: a pessoa pode ter parado enquanto esta saia
+  const agora = grupoPorJid(jid)?.pedidas || [];
+  guardarPedidas(jid, agora.filter((x) => naFila.get(jid, x) && (x !== id || r.esperando)));
+  return r;
+}
+
+/** Ultima saida de cada grupo: com varios no meio da rodada, eles se revezam. */
+const saiuEm = new Map<string, number>();
 const ocupados = new Map<Canal, number>();
 /** Uma faixa presa e largada depois disso. Cada envio ja desiste sozinho muito antes. */
 const PRAZO_DA_FAIXA = 15 * 60_000;
@@ -890,9 +925,12 @@ export async function rodadaDeEnvios(): Promise<{ postadas: number; notas: strin
   }
   triarTodos();
   // Quem espera ha mais tempo vai primeiro: com muitos grupos, os do fim da lista nunca chegavam na vez
-  const daVez = listarGrupos()
-    .filter((g) => g.ativo && g.modo === "auto" && Date.now() - (Date.parse(g.ultimo_envio) || 0) >= g.intervalo_envio_min * 60_000)
-    .sort((a, b) => (a.ultimo_envio || "").localeCompare(b.ultimo_envio || ""));
+  const todos = listarGrupos();
+  const espera = getConfigOperacao().intervalo_segundos;
+  const deuAHora = (g: GrupoAuto) => Date.now() - (Date.parse(g.ultimo_envio) || 0) >= g.intervalo_envio_min * 60_000;
+  const daVez = todos
+    .filter((g) => g.ativo && (g.pedidas.length > 0 || (g.modo === "auto" && (g.restam > 0 || deuAHora(g)))))
+    .sort((a, b) => (saiuEm.get(a.jid) || 0) - (saiuEm.get(b.jid) || 0) || (a.ultimo_envio || "").localeCompare(b.ultimo_envio || ""));
 
   const mandar = async (g: GrupoAuto) => {
     const canal = canalDoDestino(g.jid);
@@ -900,7 +938,11 @@ export async function rodadaDeEnvios(): Promise<{ postadas: number; notas: strin
     const seguro = oQueEstaSeguro();
     if (seguro.tudo || seguro.grupos.has(g.jid) || seguro.canais.has(canal) || travaDoDestino(g.jid)) return;
     try {
-      const r = await enviarDoGrupo(g.jid, { sozinho: true });
+      // Deu a hora: rodada nova, sem somar o que sobrou da anterior
+      const continua = !deuAHora(g);
+      const quantidade = Math.min(continua ? g.restam : Infinity, porRodada(g, todos, espera));
+      const r = g.pedidas.length ? await enviarPedida(g.jid) : await enviarDoGrupo(g.jid, { sozinho: true, quantidade, continua });
+      if (r.enviadas) saiuEm.set(g.jid, Date.now());
       postadas += r.enviadas;
       if (r.enviadas || r.detalhe) notas.push(`${g.nome || "grupo"}: ${r.enviadas}${r.enviadas ? "" : ` (${r.detalhe})`}`);
     } catch (e) {

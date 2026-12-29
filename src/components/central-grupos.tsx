@@ -25,6 +25,8 @@ export interface GrupoCadastrado {
   desconto_min: number;
   por_ciclo: number;
   intervalo_envio_min: number;
+  /** Quantas saem de verdade por rodada: o que nao cabe na espera do WhatsApp sai de uma em uma. */
+  por_rodada?: number;
   lojas: string[];
   preco_min: number;
   preco_max: number;
@@ -72,6 +74,8 @@ interface Esteira {
   fila: ItemEsteira[];
   enviadas: ItemEsteira[];
   descartadas: ItemEsteira[];
+  /** Mandadas enviar e esperando a vez no WhatsApp. */
+  saindo: string[];
   total: { fila: number; enviadas: number; descartadas: number };
 }
 
@@ -154,7 +158,12 @@ export function ConversaDoGrupo(props: {
       aoAvisar("Conecte o WhatsApp primeiro. Depois é só ligar.", "alerta");
       return;
     }
-    await api("PATCH", { jid: g.jid, modo: ligar ? "auto" : "manual" });
+    const r = (await api("PATCH", { jid: g.jid, modo: ligar ? "auto" : "manual" })) as { erro?: string };
+    if (r.erro) {
+      aoAvisar(r.erro, "alerta");
+      setParte("aceita");
+      return;
+    }
     aoAvisar(
       ligar
         ? `Automático ligado: ${g.por_ciclo === 1 ? "1 oferta" : `${g.por_ciclo} ofertas`} a cada ${g.intervalo_envio_min} min.`
@@ -168,9 +177,15 @@ export function ConversaDoGrupo(props: {
     setEnviando(true);
     let ok = 0;
     let ultimoErro = "";
-    for (const id of ids) {
-      const r = (await api("POST", { acao: "enviar", jid: g.jid, oferta_id: id })) as { enviadas?: number; detalhe?: string };
+    let depois = 0;
+    for (const [i, id] of ids.entries()) {
+      const r = (await api("POST", { acao: "enviar", jid: g.jid, oferta_id: id })) as { enviadas?: number; detalhe?: string; esperando?: boolean };
       if (r.enviadas) ok++;
+      else if (r.esperando) {
+        depois = ids.length - i;
+        await api("POST", { acao: "enviar_depois", jid: g.jid, oferta_ids: [...(esteira?.saindo || []), ...ids.slice(i)] });
+        break;
+      }
       else {
         ultimoErro = r.detalhe || "Não deu para enviar.";
         break;
@@ -178,10 +193,17 @@ export function ConversaDoGrupo(props: {
     }
     setEnviando(false);
     setMarcadas([]);
-    if (ok) aoAvisar(`${ok === 1 ? "Oferta enviada" : `${ok} ofertas enviadas`} para ${nome}.`);
+    if (depois) aoAvisar((ok ? "A primeira foi. " : "") + (depois === 1 ? "Falta 1, que sai sozinha daqui a pouco." : `Faltam ${depois}, que saem sozinhas, uma de cada vez.`));
+    else if (ok) aoAvisar(`${ok === 1 ? "Oferta enviada" : `${ok} ofertas enviadas`} para ${nome}.`);
     if (ultimoErro) aoAvisar(ultimoErro, "alerta");
     await Promise.all([carregar(), aoMudar()]);
     fimRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+  }
+
+  async function parar() {
+    await api("POST", { acao: "enviar_depois", jid: g.jid, oferta_ids: [] });
+    aoAvisar("Parado. As ofertas continuam na fila.");
+    await carregar();
   }
 
   async function pular(ids: string[]) {
@@ -230,9 +252,11 @@ export function ConversaDoGrupo(props: {
             numerosDoGrupo={props.numerosDoGrupo}
             aoTirar={props.aoTirar}
             aoSalvar={async (campos) => {
-              await api("PATCH", { jid: g.jid, ...campos });
+              const r = (await api("PATCH", { jid: g.jid, ...campos })) as { erro?: string };
+              if (r.erro) return r.erro;
               aoAvisar("Salvo.");
               await Promise.all([carregar(), aoMudar()]);
+              return "";
             }}
           />
         </div>
@@ -305,7 +329,7 @@ export function ConversaDoGrupo(props: {
             <div className="mt-6">
               <p className="mx-auto mb-3 w-fit rounded-[8px] bg-[var(--wa-selo)] px-3 py-1 text-[13px] font-bold text-[var(--wa-selo-texto)]">
                 {proximas.length
-                  ? `Próximas a sair (${esteira.total.fila})${g.modo === "auto" ? `, ${g.por_ciclo} a cada ${g.intervalo_envio_min} min` : ""}`
+                  ? `Próximas a sair (${esteira.total.fila})${g.modo === "auto" ? `, ${g.por_rodada ?? g.por_ciclo} a cada ${g.intervalo_envio_min} min` : ""}`
                   : "Nenhuma oferta esperando agora"}
               </p>
               {proximas.length === 0 && (
@@ -410,7 +434,12 @@ export function ConversaDoGrupo(props: {
           </>
         ) : (
           <>
-            {proximas.length > 0 && (
+            {esteira && esteira.saindo.length > 0 && (
+              <button type="button" onClick={parar} className="h-10 rounded-full border border-linha-forte px-5 text-[15px] font-semibold text-tinta hover:bg-rebaixo">
+                {esteira.saindo.length === 1 ? "Falta 1 para sair. Parar" : `Faltam ${esteira.saindo.length} para sair. Parar`}
+              </button>
+            )}
+            {proximas.length > 0 && !esteira?.saindo.length && (
               <button
                 type="button"
                 disabled={enviando}
@@ -437,12 +466,13 @@ function Configurar(props: {
   nichos: Array<{ id: string; nome: string }>;
   numerosDoGrupo: NumeroWhatsapp[];
   aoTirar?: () => Promise<void>;
-  aoSalvar: (campos: Partial<GrupoCadastrado>) => Promise<void>;
+  aoSalvar: (campos: Partial<GrupoCadastrado>) => Promise<string>;
 }) {
   const { nichos } = props;
   const [f, setF] = useState(props.grupo);
   const [tirando, setTirando] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState("");
 
   const lojasMarcadas = f.lojas.length ? f.lojas : LOJAS.map((l) => l.id);
   const trocarLoja = (id: string) => {
@@ -461,7 +491,7 @@ function Configurar(props: {
       onSubmit={async (e) => {
         e.preventDefault();
         setSalvando(true);
-        await props.aoSalvar({
+        const falhou = await props.aoSalvar({
           nichos: f.nichos,
           desconto_min: f.desconto_min,
           preco_min: f.preco_min,
@@ -471,6 +501,7 @@ function Configurar(props: {
           intervalo_envio_min: Math.max(1, f.intervalo_envio_min),
           instancia: f.instancia,
         });
+        setErro(falhou);
         setSalvando(false);
       }}
     >
@@ -504,6 +535,11 @@ function Configurar(props: {
           )}
         </ul>
       </div>
+      {erro && (
+        <p role="alert" className="risco">
+          {erro}
+        </p>
+      )}
       <div className="botoes">
         <button type="submit" disabled={salvando} className="fn-bot is-forte">
           {salvando ? "Salvando" : "Salvar"}
