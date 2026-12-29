@@ -1,4 +1,4 @@
-<p align="center"><a href="#bugs-e-prs"><img src="https://img.shields.io/badge/%F0%9F%90%9E%20Bugs%20e%20PRs-leia%20antes%20de%20abrir-ef4444?style=for-the-badge" alt="Bugs e PRs: leia antes de abrir"></a></p>
+<p align="center"><a href="#queria-diferente-faz-do-seu-jeito"><img src="https://img.shields.io/badge/Queria%20diferente%3F-faz%20do%20seu%20jeito-ee6a2c?style=for-the-badge" alt="Queria diferente? Faz do seu jeito"></a> <a href="#achou-um-bug"><img src="https://img.shields.io/badge/Achou%20um%20bug%3F-conta%20aqui-ef4444?style=for-the-badge" alt="Achou um bug? Conta aqui"></a></p>
 
 <div align="center">
 
@@ -21,7 +21,7 @@ WhatsApp, Telegram, redes e vitrine num painel só. Grátis, aberto e com as sua
 
 <a href="#começar-em-3-comandos"><img src="https://img.shields.io/badge/%E2%AC%87%20Como%20instalar-1b1f26?style=for-the-badge" alt="Como instalar" height="44" /></a>
 &nbsp;
-<a href="https://chat.whatsapp.com/GBKvnYBUEaaBqsJtzibh4r?s=cl&p=i&iam=2"><img src="https://img.shields.io/badge/Comunidade%20no%20WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Comunidade no WhatsApp" height="44" /></a>
+<a href="https://whatsapp.com/channel/0029VbEaKXR0lwgkLuPzv23Z"><img src="https://img.shields.io/badge/Canal%20no%20WhatsApp-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="Canal no WhatsApp" height="44" /></a>
 &nbsp;
 <a href="https://deidegraca.com.br/pega-oferta"><img src="https://img.shields.io/badge/Ver%20o%20site-ee6a2c?style=for-the-badge" alt="Ver o site" height="44" /></a>
 
@@ -74,6 +74,38 @@ Da próxima vez, é só `npm run tudo` dentro da pasta.
 | <img src=".github/imagens/tela-ia.jpg" alt="Sua IA: as melhores ofertas do dia, com nota" /> | <img src=".github/imagens/tela-vitrine.jpg" alt="Vitrine pública com cupons e ofertas" /> |
 
 A loja, as pessoas e os números das imagens são inventados.
+
+## Queria diferente? Faz do seu jeito
+
+<img src=".github/imagens/jeito.jpg" alt="Sentiu falta de algo? Baixa o projeto e muda o que quiser: a pessoa recebe a caixa do pega-oferta e pinta o robô do jeito dela" width="100%" />
+
+**Não aceitamos sugestões, e não é por mal.** O projeto é feito no tempo livre e muita gente depende dele funcionando. Por isso o código está inteiro aqui: pega, muda e deixa com a sua cara. 💛
+
+| Você pensou | O que fazer |
+| --- | --- |
+| "Podia ter tal função" | Baixa e coloca na sua cópia |
+| "Não gostei dessa tela" | Baixa e muda |
+| "Quero vender para o meu cliente" | Pode. Baixa, põe a sua marca e vende |
+| "Isso aqui deu erro" | Aí é com a gente: [achou um bug?](#achou-um-bug) |
+
+**Não sabe programar?** Dá para fazer assim mesmo:
+
+1. Clique em **Fork**, no topo desta página. Essa cópia é sua.
+2. Baixe a sua cópia e abra a pasta num programa com IA, como Claude Code, Codex ou Cursor.
+3. Peça em português: *"quero que a tela de ofertas mostre só eletrônicos"*.
+4. Teste antes de usar no seu grupo de verdade.
+
+> Mudou o código? Guarde uma cópia. Quando sair versão nova aqui, ela pode bater de frente com o que você mudou.
+
+### Por que não aceitamos sugestão
+
+<img src=".github/imagens/linha.jpg" alt="Existe uma linha: quem distribui cuida do projeto de todo mundo, conserta os bugs e decide o que entra; quem baixa usa de graça, muda o que quiser na sua cópia e responde pelo que liga" width="100%" />
+
+Quem baixa pensa no próprio grupo. Quem distribui tem que pensar em todo mundo, e muita gente que usa é leiga: instala, liga e confia.
+
+Uma função que ajuda o seu grupo pode **bloquear a conta** de quem nem sabia do risco. Na sua cópia, o risco é seu e a escolha também. Aqui, não entra.
+
+**O que nunca vai entrar aqui:** robô gerando link dentro da sua conta de afiliado, troca de proxy e jeito de burlar captcha ou bloqueio de site.
 
 ## O que tem dentro
 
@@ -267,6 +299,12 @@ Deu problema? Pare o sistema e volte a cópia: `rm -rf dados && mv dados-backup-
 
 ## Atualizações
 
+- **29/12/2026 · v2.0.1: ofertas por vez no WhatsApp.**
+  - "6 ofertas a cada 15 minutos" agora são 6 mesmo, uma de cada vez, com a espera entre envios de sempre.
+  - **Vai sair mais oferta que antes.** Confira os envios por dia em **WhatsApp → Horário e limites**.
+  - O painel avisa quando as ofertas não cabem no tempo escolhido.
+  - "Enviar as próximas" manda todas, uma de cada vez.
+  - Termos de uso novos, com o risco de cada coisa que você liga.
 - **26/12/2026 · v2.0: o galpão inteiro de cara nova.**
   - Início com a semana num olhar só e a comissão em cima.
   - Um funil para cada canal: WhatsApp, Telegram e redes, com a oferta no centro.
@@ -280,7 +318,7 @@ Deu problema? Pare o sistema e volte a cópia: `rm -rf dados && mv dados-backup-
   - Vitrine nova, com busca e filtro. Telegram com horário e texto próprios.
   - Mais seguro: nenhuma tela do painel responde sem login, e a sessão do WhatsApp só abre para o seu usuário do computador. **Quem usa numa VPS com domínio deve atualizar.**
 - **v1.4: foto, vitrine do Mercado Livre e redes.** Oferta com a foto do produto, link de vitrine que vira o produto certo, cashback e frete fora do preço, publicação nas redes pelo Buffer, de onde vem cada comissão e WhatsApp que reconecta sozinho. Segurança relatada pelo [@garciarsdiego](https://github.com/garciarsdiego). Usa Evolution ou Z-API na rede local? Coloque `PEGA_PERMITIR_ENDPOINT_LOCAL=1` no `.env`.
-- **v1.3: canais do Telegram como fonte, sem login.** Ideia que veio dos testes do Vittor ([Ofertaço](https://x.com/ofertacodagaler)).
+- **v1.3: canais do Telegram como fonte, sem login.** Testado de perto pelo Vittor ([Ofertaço](https://x.com/ofertacodagaler)).
 - **v1.2: modo teste em todo envio, travas e grupos espelhados.** Intervalo, horário de Brasília e limite diário valendo de verdade, preço certo, só loja oficial com a sua tag e [Termos de uso](TERMOS.md). Relatos do [@robsonrogerio](https://x.com/robsonrogerio) e do [@ottomktdigital](https://x.com/ottomktdigital).
 - **Antes da v1.2, atualize já.** A API do painel respondia sem login. Se o seu ficou aberto na internet, troque a senha, o token do bot do Telegram, o da Awin e a Secret da Shopee, e revogue as chaves de API. Relato do [@robsonrogerio](https://x.com/robsonrogerio). A troca de links também foi corrigida, com um toque do [@eduardomrigo](https://x.com/eduardomrigo).
 
@@ -293,24 +331,27 @@ Deu problema? Pare o sistema e volte a cópia: `rm -rf dados && mv dados-backup-
 
 ## 💛 Amigos do projeto
 
-**Vittor ([Ofertaço](https://x.com/ofertacodagaler))**, amigo e apaixonado pelo pega-oferta desde o começo. Testou espelhamento, publicação em outras redes e o Telegram na prática, e muita ideia das próximas versões saiu dos testes dele. Tmj, Ofertaço!
+**Vittor ([Ofertaço](https://x.com/ofertacodagaler))**, amigo e apaixonado pelo pega-oferta desde o começo. Testou espelhamento, publicação em outras redes e o Telegram na prática, e muito conserto saiu dos testes dele. Tmj, Ofertaço!
 
 ## Termos de uso
 
-Ao usar o pega-oferta você aceita os **[Termos de uso](TERMOS.md)**. O resumo: o software roda na **sua** máquina e o autor não tem acesso a ela. **Cada um é responsável pelo próprio grupo**: o que divulga, as regras dos programas de afiliados e das plataformas (inclusive o risco de banimento no WhatsApp), a LGPD e os termos dos sites de terceiros que ligar como fonte. O painel pede o aceite na criação da conta e de novo a cada versão nova dos termos.
+Ao usar o pega-oferta você aceita os **[Termos de uso](TERMOS.md)**. O sistema roda na **sua** máquina, o autor não tem acesso a ela e **cada um responde pelo que liga**:
 
-O pega-oferta não tem parceria com nenhuma loja, agregador ou plataforma citada. Se você é dono de um site usado como fonte e não quer que ele apareça, abra uma issue ou fale com o [@mongarde](https://x.com/mongarde) que a fonte sai do projeto.
+| O que você usa | O risco | Vem ligado? |
+| --- | --- | --- |
+| **WhatsApp por QR Code** | A conexão não é oficial. O WhatsApp pode restringir ou banir o número | Não |
+| **Sites de ofertas** (Promobit e Pechinchou) | O site pode proibir ou barrar a leitura | Não |
+| **Conferir foto e preço na loja** | O painel abre a página do produto sozinho. A loja pode proibir ou bloquear | **Sim**, quando entra uma oferta |
+| **Espelhar grupo ou canal dos outros** | Texto e foto têm dono. Você precisa de permissão | Não |
+| **Entrar no Mercado Livre** para puxar a foto | O Mercado Livre proíbe acesso automático sem autorização. Pode suspender a conta e atingir o Mercado Pago | Não |
+| **Links de afiliado** | Cada loja tem regra de onde e como divulgar | Só com a sua tag |
+
+O pega-oferta não tem parceria com nenhuma loja, site ou plataforma citada. É dono de um site usado como fonte e não quer aparecer? Fale com o [@mongarde](https://x.com/mongarde) que a fonte sai do projeto.
 
 MIT. Use, mude, venda o seu grupo com ele. Só não esquece de seguir o [@mongarde](https://x.com/mongarde).
 
-## Bugs e PRs
+## Achou um bug?
 
-**Este projeto é de vocês.** O código está inteiro aqui, de graça. Baixe, modifique, adapte para o seu cliente, venda, monte sua empresa em cima dele e vá ganhar dinheiro. Sério, fique à vontade: foi para isso que ele foi aberto.
+Abra uma [issue](../../issues) contando **o que você fez, o que aconteceu e o que devia acontecer**. A gente vai ter o maior prazer do mundo em corrigir. 💚
 
-**Não aceitamos Pull Requests.** 🙏 Não é falta de humildade: PR foge do escopo do projeto e atrapalha o desenvolvimento local. Quer algo diferente? Faça um fork e deixe do seu jeito. Os Pull Requests estão desligados neste repositório.
-
-**Achou um bug ou um problema?** Abra uma [issue](../../issues) contando o que aconteceu e como reproduzir. A gente vai ter o maior prazer do mundo em corrigir. 💚
-
-**Não colocamos empresas comerciais nos nossos projetos.** Todas as funções são grátis, 0800, para todo mundo. Integração, patrocínio ou serviço pago de terceiro não entra, nem por PR nem por issue.
-
-**Bots abrindo PR e issue automática:** economizem seus tokens. Vão ser fechados sem leitura. 😄
+Issue é só para bug. Sugestão, propaganda de empresa e issue aberta por robô são fechadas. Pull Requests estão desligados.

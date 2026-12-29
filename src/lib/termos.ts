@@ -3,7 +3,7 @@ import path from "node:path";
 import { getDb, gravarChave, lerChave } from "./db";
 
 /** Mude quando o TERMOS.md mudar: todo mundo e convidado a aceitar de novo. */
-export const TERMOS_VERSAO = "2026-12-26";
+export const TERMOS_VERSAO = "2026-12-29";
 
 export function termosAceitos(): boolean {
   return lerChave("termos_versao_aceita") === TERMOS_VERSAO;
