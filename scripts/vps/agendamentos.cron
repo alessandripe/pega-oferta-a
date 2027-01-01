@@ -1,0 +1,2 @@
+0 3 * * * sqlite3 $HOME/pega-oferta/dados/pega-oferta.db .backup\ $HOME/backups/pega-$(date +\%a).db
+0 4 * * * cd $HOME/pega-oferta && git fetch -q && test $(git rev-parse HEAD) != $(git rev-parse @{u}) && git checkout -- servicos/whatsapp/package-lock.json && PATH=/usr/bin:/bin /usr/local/bin/atualizar-pega > $HOME/auto-atualizar.log 2>&1
