@@ -15,3 +15,5 @@ q "motivos retidas 3d" "select motivos,count(*) from quebra where passa is not 1
 echo "== versao"; git -C ~/pega-oferta log -1 --format='%h %ci'; ls -l ~/auto-atualizar.log
 echo "== fila-telegram"; tail -4 ~/fila-telegram.log | cut -c1-150
 echo "== log de erros"; tail -12 ~/.pm2/logs/pega-oferta-error.log | cut -c1-150
+q "rigor" "select valor from configuracoes where chave='quebra_rigor'"
+q "redes por destino" "select g.nome,e.status,count(*),max(datetime(e.criado_em,'-3 hours')) from envios e left join grupos_auto g on g.jid=e.destino where e.canal='buffer' and e.criado_em>datetime('now','-7 days') group by 1,2"
